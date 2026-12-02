@@ -65,11 +65,11 @@ static void move_validposmobj(object_t* mobj)
     if(mobj == movemobj)
         return;
 
-    if((movemobj->info.flags & MF_MISSILE) && mobj == movemobj->target)
+    if((movemobj->info.flags & MF_MISSILE) && mobj - mobjs == movemobj->info.attacker)
         return;
 
     if(movemobj->info.flags & MF_MISSILE)
-        level_damagemobj(mobj, mobjinfo[movemobj->info.type].damage, movemobj, movemobj->target);
+        level_damagemobj(mobj, mobjinfo[movemobj->info.type].damage, movemobj, &mobjs[movemobj->info.attacker]);
 
     collided = true;
 }

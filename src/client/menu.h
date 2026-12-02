@@ -31,7 +31,7 @@ typedef struct
     int y; // centered
 
     align_e xalign;
-    
+
     menuel_e type;
     union
     {
@@ -45,6 +45,9 @@ typedef struct
     menuel_t *els;
 
     int selection;
+
+    bool lastframeselect;
+    bool lastframepress;
 } menu_t;
 
 void menu_init(void);

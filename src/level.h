@@ -65,6 +65,7 @@ typedef struct objinfo_s
     mobjtype_t type;
     float xvel, yvel, zvel;
     mc_e color;
+    int attacker; // last object to attack this one (for rockets, the object that shot them)
     int health;
     int flags;
     int height;
@@ -83,8 +84,6 @@ struct object_s
 
     thinker_t *thinker;
     struct player_s *player;
-
-    object_t *target;
 
     object_t *snext, *sprev; // sector list
     object_t *bnext, *bprev; // block list

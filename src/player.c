@@ -45,6 +45,8 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
     const float damageperiod = 32.0 / 35.0;
 
     int nukagedamage;
+    angle_t targetangle;
+    object_t *attacker;
 
     curwpnplayer = thinker->player;
 
@@ -103,6 +105,23 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
         level_setmobjstate(thinker->player->mobj, mobjinfo[MT_PLAYER].spawnstate);
     else if((thinker->player->lastcmd.flags & (0xF)) && thinker->player->mobj->info.state == S_PLAY)
         level_setmobjstate(thinker->player->mobj, mobjinfo[MT_PLAYER].seestate);
+
+    if(!thinker->player->dumb
+    && !thinker->player->mobj->info.health
+    && thinker->player->mobj->info.attacker != -1)
+    {
+        attacker = &mobjs[thinker->player->mobj->info.attacker];
+        targetangle = ANGATAN2(attacker->info.y - thinker->player->mobj->info.y, 
+            attacker->info.x - thinker->player->mobj->info.x);
+        
+        if(targetangle - thinker->player->mobj->info.angle < ANG45
+        || targetangle - thinker->player->mobj->info.angle > ANG360 - ANG45)
+            thinker->player->mobj->info.angle = targetangle;
+        else if(targetangle - thinker->player->mobj->info.angle < ANG180)
+            thinker->player->mobj->info.angle += (float) ANG15 / 3.0 * frametime * 35.0;
+        else
+            thinker->player->mobj->info.angle -= (float) ANG15 / 3.0 * frametime * 35.0;
+    }
 
     return false;
 }

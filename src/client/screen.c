@@ -80,6 +80,7 @@ void screen_present(void)
     case CLGS_CONNECTED:
         startscr = SCR_LVL;
         stopscr = SCR_ST + 1;
+        break;
     default:
         startscr = stopscr = -1;
         break;

@@ -52,5 +52,5 @@ static void explode(int dmg, object_t* exploder, object_t* src)
 
 void A_Explode()
 {
-    explode(128, curmobj, curmobj->target ? curmobj->target : curmobj);
+    explode(128, curmobj, curmobj->info.attacker != -1 ? &mobjs[curmobj->info.attacker] : curmobj);
 }

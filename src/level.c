@@ -810,12 +810,14 @@ void level_damagemobj(object_t* obj, int dmg, object_t* inflictor, object_t* src
     if(obj->info.health <= 0)
         return;
 
+    obj->info.attacker = inflictor - mobjs;
+
     if(obj->player)
         level_damageplayer(obj, dmg, inflictor, src);
     else
         obj->info.health -= dmg;
 
-    if (inflictor && !(obj->info.flags & MF_NOCLIP))
+    if(inflictor && !(obj->info.flags & MF_NOCLIP))
     {
         a = ANGATAN2(obj->info.y - inflictor->info.y, obj->info.x - inflictor->info.x);
         knockback = dmg * 3500.0 / (mobjinfo[obj->info.type].mass * 8.0);
@@ -845,6 +847,8 @@ void level_damagemobj(object_t* obj, int dmg, object_t* inflictor, object_t* src
             snd_queueedict(mobjinfo[obj->info.type].deathsound, obj - mobjs);
         }
         obj->info.health = 0;
+        if(obj->player && src->player && !src->player->dumb)
+            src->player->info.frags++;
         return;
     }
 
@@ -940,6 +944,16 @@ void level_trigger(object_t* user, int sectag, int special)
 // TODO: respawning because deathmatch
 void level_removemobj(object_t* obj)
 {
+    int i;
+
+    for(i=0; i<mobjmax; i++)
+    {
+        if(!mobjs[i].info.exists)
+            continue;
+        if(mobjs[i].info.attacker == obj - mobjs)
+            mobjs[i].info.attacker = -1;
+    }
+
     level_unplacemobj(obj);
     if(obj->thinker)
         freethinker(obj->thinker);

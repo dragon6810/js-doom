@@ -90,6 +90,7 @@ static void spawnrocket(angle_t angle, float slope)
     mobj->info.y = curwpnplayer->mobj->info.y + ANGSIN(angle) * 32;
     mobj->info.z = curwpnplayer->mobj->info.z + 32;
     mobj->info.angle = angle;
+    mobj->info.attacker = curwpnplayer->mobj - mobjs;
     mobj->info.health = mobjinfo[MT_ROCKET].spawnhealth;
     mobj->info.flags = mobjinfo[MT_ROCKET].flags;
     mobj->info.height = mobjinfo[MT_ROCKET].height;
@@ -102,7 +103,7 @@ static void spawnrocket(angle_t angle, float slope)
     mobj->info.yvel = ANGSIN(angle) * mobjinfo[MT_ROCKET].speed * 35.0;
     mobj->info.zvel = slope * mobjinfo[MT_ROCKET].speed * 35.0;
 
-    mobj->target = curwpnplayer->mobj;
+    mobj->info.attacker = curwpnplayer->mobj - mobjs;
     
     level_placemobj(mobj);
     level_addmobjthinker(mobj);

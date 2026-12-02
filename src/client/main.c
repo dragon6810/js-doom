@@ -113,7 +113,7 @@ static void display(float frametime, float curtime, float progtime)
     switch(curgs)
     {
     case CLGS_MAINMENU:
-        mainmenu_draw(progtime);
+        mainmenu_draw(progtime, keystates[SDL_SCANCODE_TAB], keystates[SDL_SCANCODE_SPACE]);
         break;
     case CLGS_CONNECTED:
         if(!player.mobj)
@@ -146,6 +146,7 @@ static void display(float frametime, float curtime, float progtime)
         snd_update(viewx, viewy, viewangle);
         render(progtime);
         stbar_draw();
+        break;
     default:
         break;
     }

@@ -49,6 +49,7 @@ static void* recvsetplayedict(void* buf, void* curpos, int len)
     if(netpacketfull)
         return NULL;
 
+    printf("[net] setplayedict edict=%d\n", edict);
     if(!INRANGE(edict, 0, MAX_MOBJ-1))
         return curpos;
 
@@ -420,7 +421,8 @@ static void* recvshake(void* buf, void* curpos, int len)
     player.mobj = NULL;
 
     serverconn.state = CLSTATE_CONNECTED;
-    printf("[net] handshake ack, client id %d, edict id %d\n", serverconn.clientid, serverconn.edict);
+    curgs = CLGS_CONNECTED;
+    printf("[net] handshake ack, client id %d, edict id %d, curgs=%d\n", serverconn.clientid, serverconn.edict, (int)curgs);
 
     return curpos;
 }

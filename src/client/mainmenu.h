@@ -1,7 +1,9 @@
 #ifndef _MAINMENU_H
 #define _MAINMENU_H
 
+#include <stdbool.h>
+
 void mainmenu_findlumps(void);
-void mainmenu_draw(float time);
+void mainmenu_draw(float time, bool select, bool press);
 
 #endif
