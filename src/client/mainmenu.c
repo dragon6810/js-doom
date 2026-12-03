@@ -39,7 +39,7 @@ void mainmenu_findlumps(void)
     connmenuels[1].button.lump = mainmenuels[0].button.lump;
 }
 
-void mainmenu_draw(float time, bool select, bool press)
+void mainmenu_draw(float time, bool select, bool press, bool left, bool right, bool backspace)
 {
     drawscreen = &screens[SCR_MENU];
     
@@ -49,6 +49,6 @@ void mainmenu_draw(float time, bool select, bool press)
         draw_scaledpic(backgroundlump->cache, NULL, colormap->maps[0], 0, 0);
     }
 
-    menu_input(curmenu, select, press);
+    menu_input(curmenu, time, select, press, left, right, backspace);
     menu_draw(curmenu, time);
 }

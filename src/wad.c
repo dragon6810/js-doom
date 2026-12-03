@@ -5,6 +5,7 @@
 
 #include "tex.h"
 
+
 int nlumps = 0;
 lumpinfo_t *lumps = NULL;
 int nwads = 0;
@@ -123,9 +124,43 @@ void wad_findsprites(void)
         wad_findsprite(&sprites[i], sprnames[i]);
 }
 
+static void wad_remaprange(uint8_t *tbl, int dst, int dstlen, int src, int srclen)
+{
+    int i;
+
+    for(i=0; i<dstlen; i++)
+        tbl[dst + i] = src + i * srclen / dstlen;
+}
+
 static void wad_makeinvertedcolors(int palnum)
 {
-    
+    int i, j;
+    int r, g, b;
+    int dist, bestdist, bestmatch;
+    uint8_t preremap[256];
+
+    for(i=0; i<256; i++)
+        preremap[i] = i;
+    wad_remaprange(preremap, 176, 16, 160, 8); /* red -> yellow before inverting */
+
+    for(i=0; i<256; i++)
+    {
+        r = 255 - palettes[palnum][preremap[i]].r;
+        g = 255 - palettes[palnum][preremap[i]].g;
+        b = 255 - palettes[palnum][preremap[i]].b;
+
+        bestdist = 9999999;
+        bestmatch = 0;
+        for(j=0; j<256; j++)
+        {
+            dist = abs(palettes[palnum][j].r - r)
+                 + abs(palettes[palnum][j].g - g)
+                 + abs(palettes[palnum][j].b - b);
+            if(dist < bestdist) { bestdist = dist; bestmatch = j; }
+        }
+
+        invertedcolors[palnum][i] = bestmatch;
+    }
 }
 
 void wad_loadlumpinfos(int32_t nlump, int32_t loc)

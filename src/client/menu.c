@@ -1,8 +1,10 @@
 #include "menu.h"
 
 #include <ctype.h>
+#include <stdlib.h>
 #include <string.h>
 
+#include "client.h"
 #include "draw.h"
 
 #define NSKULLFRAMES 2
@@ -120,7 +122,7 @@ static int menu_getelleft(menuel_t* menuel)
     }
 }
 
-static void menu_drawtext(int x, int y, const char* text)
+static void menu_drawtext(int x, int y, const char* text, bool monospace)
 {
     const char *c;
 
@@ -144,11 +146,19 @@ static void menu_drawtext(int x, int y, const char* text)
         }
         wad_cache(textlumps[curc]);
         draw_scaledpic(textlumps[curc]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
-        x += ((pic_t*)textlumps[curc]->cache)->w;
+        if(monospace)
+            x += 8;
+        else
+            x += ((pic_t*)textlumps[curc]->cache)->w;
     }
 }
 
-static void menu_drawel(menuel_t* el)
+static void menu_drawcursor(int x, int y, int w, int h)
+{
+    draw_invertrect(x, y, x + w, y + h);
+}
+
+static void menu_drawel(menu_t* menu, float time, menuel_t* el)
 {
     int i;
 
@@ -170,7 +180,7 @@ static void menu_drawel(menuel_t* el)
             break;
         }
 
-        menu_drawtext(left, top, el->button.text);
+        menu_drawtext(left, top, el->button.text, false);
         break;
     case MENUEL_TEXTBOX:
         x = left;
@@ -185,7 +195,7 @@ static void menu_drawel(menuel_t* el)
         {
             wad_cache(textboxbg[1]);
             y = top + ((pic_t*) textboxbg[1]->cache)->yoffs;
-            for(i=0; i<el->textbox.max-2; i++, x+=8)
+            for(i=0; i<el->textbox.max-1; i++, x+=8)
                 draw_scaledpic(textboxbg[1]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
         }
         if(textboxbg[2])
@@ -195,7 +205,9 @@ static void menu_drawel(menuel_t* el)
             draw_scaledpic(textboxbg[2]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
         }
 
-        menu_drawtext(left, top + 4, el->textbox.text);
+        menu_drawtext(left + 1, top + 4, el->textbox.text, true);
+        if(menu->selection == el - menu->els /* && ~((int) ((time - menu->timeofselection) * 2)) & 1*/)
+            menu_drawcursor(left + 1 + el->textbox.cursor * 8, top + 4, el->textbox.cursor < el->textbox.max ? 8 : 1, 7);
         break;
     default:
         break;
@@ -211,9 +223,13 @@ void menu_draw(menu_t* menu, float time)
 
     for(i=0; i<menu->nels; i++)
     {
-        menu_drawel(&menu->els[i]);
+        menu_drawel(menu, time, &menu->els[i]);
         if(i != menu->selection)
+        {
+            if(menu->els[i].type == MENUEL_TEXTBOX)
+                menu->els[i].textbox.cursor = 0;
             continue;
+        }
 
         skullframe = time * 35.0 / 8.0;
         skullframe &= 1;
@@ -228,15 +244,56 @@ void menu_draw(menu_t* menu, float time)
     }
 }
 
-void menu_input(menu_t* menu, bool select, bool press)
+static void menu_textboxinput(menuel_t* el, bool left, bool right, bool backspace)
 {
-    if(select && !menu->lastframeselect)
+    char *newstr;
+
+    if(left)
+        el->textbox.cursor--;
+    if(right)
+        el->textbox.cursor++;
+
+    if(el->textbox.cursor < 0)
+        el->textbox.cursor = 0;
+    if(el->textbox.cursor > strlen(el->textbox.text))
+        el->textbox.cursor = strlen(el->textbox.text);
+
+    if(backspace && el->textbox.cursor)
+    {
+        newstr = malloc(strlen(el->textbox.text));
+        memcpy(newstr, el->textbox.text, el->textbox.cursor - 1);
+        memcpy(newstr + el->textbox.cursor - 1, el->textbox.text + el->textbox.cursor, strlen(el->textbox.text) - (el->textbox.cursor));
+        newstr[strlen(el->textbox.text) - 1] = 0;
+        memcpy(el->textbox.text, newstr, strlen(newstr) + 1);
+        free(newstr);
+        el->textbox.cursor--;
+    }
+
+    if(textinputchar && strlen(el->textbox.text) < el->textbox.max)
+    {
+        newstr = malloc(strlen(el->textbox.text + 1));
+        memcpy(newstr, el->textbox.text, el->textbox.cursor);
+        newstr[el->textbox.cursor] = textinputchar;
+        memcpy(newstr + el->textbox.cursor + 1, el->textbox.text + el->textbox.cursor, strlen(el->textbox.text) - el->textbox.cursor);
+        newstr[strlen(el->textbox.text) + 1] = 0;
+        memcpy(el->textbox.text, newstr, strlen(newstr) + 1);
+        free(newstr);
+        el->textbox.cursor++;
+    }
+}
+
+void menu_input(menu_t* menu, float time, bool select, bool press, bool left, bool right, bool backspace)
+{
+    if(select)
+    {
+        menu->timeofselection = time;
         menu->selection++;
+    }
     menu->selection %= menu->nels;
 
-    if(press && !menu->lastframepress && menu->els[menu->selection].type == MENUEL_BUTTON && menu->els[menu->selection].button.callback)
+    if(press && menu->els[menu->selection].type == MENUEL_BUTTON && menu->els[menu->selection].button.callback)
         menu->els[menu->selection].button.callback();
 
-    menu->lastframeselect = select;
-    menu->lastframepress = press;
+    if(menu->els[menu->selection].type == MENUEL_TEXTBOX)
+        menu_textboxinput(&menu->els[menu->selection], left, right, backspace);
 }

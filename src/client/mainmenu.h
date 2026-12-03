@@ -4,6 +4,6 @@
 #include <stdbool.h>
 
 void mainmenu_findlumps(void);
-void mainmenu_draw(float time, bool select, bool press);
+void mainmenu_draw(float time, bool select, bool press, bool left, bool right, bool backspace);
 
 #endif

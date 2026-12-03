@@ -62,6 +62,8 @@ void dorespawn(void)
 bool uselastframe = false;
 char textinputchar = 0;
 
+static bool menutab = false, menusel = false, menuleft = false, menuright = false, menubackspace = false;
+
 void gatherinput(void)
 {
     SDL_Event e;
@@ -71,11 +73,37 @@ void gatherinput(void)
     inputcmd.flags = 0;
     inputcmd.switchwpn = WEAPON_NONE;
     textinputchar = 0;
+    menutab = menusel = menuleft = menuright = menubackspace = false;
 
     SDL_PumpEvents();
     while(SDL_PollEvent(&e))
+    {
         if(e.type == SDL_TEXTINPUT)
             textinputchar = e.text.text[0];
+        if(e.type == SDL_KEYDOWN)
+        {
+            switch(e.key.keysym.scancode)
+            {
+            case SDL_SCANCODE_LEFT:
+                menuleft = true;
+                break;
+            case SDL_SCANCODE_RIGHT:
+                menuright = true;
+                break;
+            case SDL_SCANCODE_BACKSPACE:
+                menubackspace = true; 
+                break;
+            case SDL_SCANCODE_TAB:
+                menutab = true;
+                break;
+            case SDL_SCANCODE_SPACE:
+                menusel = true;
+                break;
+            default:
+            break;
+            }
+        }
+    }
     if(keystates[SDL_SCANCODE_W]) inputcmd.flags |= CMD_FORWARD;
     if(keystates[SDL_SCANCODE_S]) inputcmd.flags |= CMD_BACK;
     if(keystates[SDL_SCANCODE_A]) inputcmd.flags |= CMD_LEFT;
@@ -120,7 +148,7 @@ static void display(float frametime, float curtime, float progtime)
     switch(curgs)
     {
     case CLGS_MAINMENU:
-        mainmenu_draw(progtime, keystates[SDL_SCANCODE_TAB], keystates[SDL_SCANCODE_SPACE]);
+        mainmenu_draw(progtime, menutab, menusel, menuleft, menuright, menubackspace);
         break;
     case CLGS_CONNECTED:
         if(!player.mobj)

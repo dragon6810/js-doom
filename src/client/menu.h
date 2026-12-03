@@ -54,13 +54,11 @@ typedef struct
     menuel_t *els;
 
     int selection;
-
-    bool lastframeselect;
-    bool lastframepress;
+    float timeofselection;
 } menu_t;
 
 void menu_init(void);
 void menu_draw(menu_t* menu, float time);
-void menu_input(menu_t* menu, bool select, bool press);
+void menu_input(menu_t* menu, float time, bool select, bool press, bool left, bool right, bool backspace);
 
 #endif
