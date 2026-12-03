@@ -75,6 +75,7 @@ extern char wadnames[MAX_WAD][13];
 
 extern sprite_t sprites[NUMSPRITES];
 extern color_t palettes[NUM_PAL][256];
+extern uint8_t invertedcolors[NUM_PAL][256] = {};
 extern colormap_t *colormap;
 extern lumpinfo_t *skylump;
 

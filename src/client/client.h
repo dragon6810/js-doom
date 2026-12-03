@@ -21,5 +21,6 @@ extern bool sendinputs;
 extern playercmd_t inputcmd;
 
 extern clgamestate_e curgs, pendgs;
+extern char textinputchar;
 
 #endif

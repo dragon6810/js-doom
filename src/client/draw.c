@@ -4,6 +4,7 @@
 #include "screen.h"
 
 uint8_t transtbls[NUM_MC][256];
+uint8_t inverted[256];
 screen_t *drawscreen = NULL;
 
 static void draw_remaprange(uint8_t* tbl, int dst, int dstlen, int src, int srclen)

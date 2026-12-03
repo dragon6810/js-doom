@@ -1,5 +1,6 @@
 #include "menu.h"
 
+#include <ctype.h>
 #include <string.h>
 
 #include "draw.h"
@@ -9,6 +10,7 @@
 
 lumpinfo_t *skullframes[NSKULLFRAMES] = {};
 lumpinfo_t *textlumps[256] = {};
+lumpinfo_t *textboxbg[3] = {};
 
 void menu_init(void)
 {
@@ -28,6 +30,10 @@ void menu_init(void)
         snprintf(name, 9, "STCFN%03d", i);
         textlumps[i] = wad_findlump(name, false);
     }
+
+    textboxbg[0] = wad_findlump("M_LSLEFT", true);
+    textboxbg[1] = wad_findlump("M_LSCNTR", true);
+    textboxbg[2] = wad_findlump("M_LSRGHT", true);
 }
 
 static int menu_gettextwidth(const char* text)
@@ -79,6 +85,8 @@ static int menu_getelheight(menuel_t* menuel)
     {
     case MENUEL_BUTTON:
         return menu_getbtnheight(&menuel->button);
+    case MENUEL_TEXTBOX:
+        return 14;
     default:
         return 0;
     }
@@ -92,6 +100,9 @@ static int menu_getelleft(menuel_t* menuel)
     {
     case MENUEL_BUTTON:
         w = menu_getbtnwidth(&menuel->button);
+        break;
+    case MENUEL_TEXTBOX:
+        w = 8 * menuel->textbox.max;
         break;
     default:
         w = 0;
@@ -113,22 +124,36 @@ static void menu_drawtext(int x, int y, const char* text)
 {
     const char *c;
 
+    char curc;
+
     if(!text)
         return;
 
     for(c=text; *c; c++)
     {
-        if(!textlumps[*c])
+        curc = *c;
+    trychar:
+        if(!textlumps[curc])
+        {
+            if(curc >= 'a' && curc <= 'z')
+            {
+                curc = toupper(curc);
+                goto trychar;
+            }
             continue;
-        wad_cache(textlumps[*c]);
-        draw_scaledpic(textlumps[*c]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
-        x += ((pic_t*)textlumps[*c]->cache)->w;
+        }
+        wad_cache(textlumps[curc]);
+        draw_scaledpic(textlumps[curc]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
+        x += ((pic_t*)textlumps[curc]->cache)->w;
     }
 }
 
 static void menu_drawel(menuel_t* el)
 {
+    int i;
+
     int left, top;
+    int x, y;
 
     left = menu_getelleft(el);
     top = el->y - ceilf(menu_getelheight(el) / 2.0);
@@ -146,6 +171,31 @@ static void menu_drawel(menuel_t* el)
         }
 
         menu_drawtext(left, top, el->button.text);
+        break;
+    case MENUEL_TEXTBOX:
+        x = left;
+        if(textboxbg[0])
+        {
+            wad_cache(textboxbg[0]);
+            y = top + ((pic_t*) textboxbg[0]->cache)->yoffs;
+            draw_scaledpic(textboxbg[0]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
+        }
+        x += 8;
+        if(textboxbg[1])
+        {
+            wad_cache(textboxbg[1]);
+            y = top + ((pic_t*) textboxbg[1]->cache)->yoffs;
+            for(i=0; i<el->textbox.max-2; i++, x+=8)
+                draw_scaledpic(textboxbg[1]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
+        }
+        if(textboxbg[2])
+        {
+            wad_cache(textboxbg[2]);
+            y = top + ((pic_t*) textboxbg[2]->cache)->yoffs;
+            draw_scaledpic(textboxbg[2]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
+        }
+
+        menu_drawtext(left, top + 4, el->textbox.text);
         break;
     default:
         break;

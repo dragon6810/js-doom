@@ -13,6 +13,7 @@ typedef enum
 typedef enum
 {
     MENUEL_BUTTON,
+    MENUEL_TEXTBOX,
 
     NUM_MENUEL
 } menuel_e;
@@ -27,6 +28,13 @@ typedef struct
 
 typedef struct
 {
+    int max;
+    char *text; // should be at least max + 1
+    int cursor;
+} menuel_textbox_t;
+
+typedef struct
+{
     int x;
     int y; // centered
 
@@ -36,6 +44,7 @@ typedef struct
     union
     {
         menuel_button_t button;
+        menuel_textbox_t textbox;
     };
 } menuel_t;
 

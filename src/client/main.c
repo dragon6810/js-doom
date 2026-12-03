@@ -60,16 +60,22 @@ void dorespawn(void)
 }
 
 bool uselastframe = false;
+char textinputchar = 0;
 
 void gatherinput(void)
 {
+    SDL_Event e;
     const angle_t turnspeed = DEGTOANG(180.0 * inputcmd.frametime);
 
     sendinputs = true;
     inputcmd.flags = 0;
     inputcmd.switchwpn = WEAPON_NONE;
+    textinputchar = 0;
 
     SDL_PumpEvents();
+    while(SDL_PollEvent(&e))
+        if(e.type == SDL_TEXTINPUT)
+            textinputchar = e.text.text[0];
     if(keystates[SDL_SCANCODE_W]) inputcmd.flags |= CMD_FORWARD;
     if(keystates[SDL_SCANCODE_S]) inputcmd.flags |= CMD_BACK;
     if(keystates[SDL_SCANCODE_A]) inputcmd.flags |= CMD_LEFT;
@@ -84,7 +90,8 @@ void gatherinput(void)
     if(keystates[SDL_SCANCODE_6]) inputcmd.switchwpn = WEAPON_PLASMA;
     if(keystates[SDL_SCANCODE_7]) inputcmd.switchwpn = WEAPON_BFG;
 
-    inputcmd.angle = mobjs[serverconn.edict].info.angle;
+    if(player.mobj)
+        inputcmd.angle = mobjs[serverconn.edict].info.angle;
     if(keystates[SDL_SCANCODE_LEFT]) inputcmd.angle += turnspeed;
     if(keystates[SDL_SCANCODE_RIGHT]) inputcmd.angle -= turnspeed;
 
@@ -118,8 +125,6 @@ static void display(float frametime, float curtime, float progtime)
     case CLGS_CONNECTED:
         if(!player.mobj)
             break;
-
-        gatherinput();
 
         predictplayer();
         interpsectors(curtime / 1000.0);
@@ -175,6 +180,7 @@ void loop(void)
 
     recvfromserver(curtime / 1000.0);
 
+    gatherinput();
     think(frametime, progtime);
 
     display(frametime, curtime, progtime);

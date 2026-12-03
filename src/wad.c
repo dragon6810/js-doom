@@ -13,6 +13,7 @@ char wadnames[MAX_WAD][13];
 
 sprite_t sprites[NUMSPRITES];
 color_t palettes[NUM_PAL][256] = {};
+uint8_t invertedcolors[NUM_PAL][256] = {};
 colormap_t *colormap = NULL;
 lumpinfo_t *skylump = NULL;
 
@@ -122,9 +123,14 @@ void wad_findsprites(void)
         wad_findsprite(&sprites[i], sprnames[i]);
 }
 
+static void wad_makeinvertedcolors(int palnum)
+{
+    
+}
+
 void wad_loadlumpinfos(int32_t nlump, int32_t loc)
 {
-    int i;
+    int i, j;
 
     FILE *ptr;
     lumpinfo_t *plump;
@@ -156,6 +162,9 @@ void wad_loadlumpinfos(int32_t nlump, int32_t loc)
             wad_cache(plump);
             memcpy(palettes, plump->cache, sizeof(palettes));
             wad_decache(plump);
+
+            for(j=0; j<NUM_PAL; j++)
+                wad_makeinvertedcolors(j);
         }
     }
 }
