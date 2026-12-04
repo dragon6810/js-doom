@@ -43,17 +43,30 @@ static int menu_gettextwidth(const char* text)
     const char *c;
     
     int w;
+    char curc;
 
     if(!text)
         return 0;
 
     for(c=text, w=0; *c; c++)
     {
-        if(!textlumps[*c])
-            continue;
+        curc = *c;
 
-        wad_cache(textlumps[*c]);
-        w += ((pic_t*)textlumps[*c]->cache)->w;
+        trychar:
+        if(!textlumps[curc])
+        {
+            if(curc >= 'a' && curc <= 'z')
+            {
+                curc = toupper(curc);
+                goto trychar;
+            }
+            if(curc == ' ')
+                w += 8;
+            continue;
+        }
+
+        wad_cache(textlumps[curc]);
+        w += ((pic_t*)textlumps[curc]->cache)->w;
     }
 
     return w;
@@ -142,6 +155,8 @@ static void menu_drawtext(int x, int y, const char* text, bool monospace)
                 curc = toupper(curc);
                 goto trychar;
             }
+            if(curc == ' ')
+                x += 8;
             continue;
         }
         wad_cache(textlumps[curc]);

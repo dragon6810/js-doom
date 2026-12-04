@@ -15,6 +15,7 @@
 #include "net.h"
 #include "player.h"
 #include "predict.h"
+#include "rand.h"
 #include "render.h"
 #include "screen.h"
 #include "snd.h"
@@ -36,6 +37,7 @@ bool sendinputs;
 playercmd_t inputcmd;
 
 player_t player = {};
+boardinfo_t leaderboard[MAX_CLIENT] = {};
 
 clgamestate_e curgs = CLGS_MAINMENU, pendgs = CLGS_NONE;
 
@@ -221,8 +223,38 @@ void loop(void)
     fpsframes++;
 }
 
+static const char *adjectives[] =
+{
+    "cool",
+    "fast",
+    "evil",
+    "ancient",
+    "little",
+    "big",
+    "green",
+    "hot",
+    "cold",
+    "frozen"
+};
+
+static const char *nouns[] =
+{
+    "dude",
+    "demon",
+    "goulash",
+    "shoe",
+    "strat",
+    "john",
+    "fella",
+    "bird",
+    "geezer",
+    "rock"
+};
+
 int main()
 {
+    char *adj, *noun;
+
     starttime = emscripten_get_now() / 1000.0;
     level_isclient = true;
 
@@ -232,6 +264,11 @@ int main()
     snd_init();
     player_init();
     draw_init();
+    mainmenu_init();
+
+    adj = adjectives[mrand() % 10];
+    noun = nouns[mrand() % 10];
+    snprintf(player.name, PLAYER_MAXNAME, "%s %s", adj, noun);
 
     wad_load("doom.wad");
     wad_loadcolormap();

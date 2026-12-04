@@ -1,6 +1,7 @@
 #ifndef _CLIENT_H
 #define _CLIENT_H
 
+#include "packets.h"
 #include "player.h"
 
 typedef enum
@@ -16,6 +17,8 @@ typedef enum
 } clgamestate_e;
 
 extern player_t player;
+
+extern boardinfo_t leaderboard[MAX_CLIENT];
 
 extern bool sendinputs;
 extern playercmd_t inputcmd;

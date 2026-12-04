@@ -8,7 +8,6 @@
 #include "packets.h"
 #include "player.h"
 
-#define MAX_CLIENT 11
 #define GAMESTATE_WINDOW 32
 #define CLIENT_TIMEOUT 30
 
@@ -31,15 +30,17 @@ typedef struct
     netchan_t chan;
     clstate_e state;
     player_t player;
-    char username[USERNAME_LEN];
     int dc;
     uint32_t lastrecv;
     int firstdeltaseq;
+
+    char name[PLAYER_MAXNAME+1];
 } client_t;
 
 extern gamestate_t dummystate;
 
 extern client_t clients[MAX_CLIENT];
+extern boardinfo_t leaderboard[MAX_CLIENT];
 
 void allocgamestatesectors(void);
 void recvfromclients(void);

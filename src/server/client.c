@@ -20,6 +20,7 @@ int net_recv_disconnect(int *dc_out);
 gamestate_t dummystate = {};
 
 client_t clients[MAX_CLIENT] = {};
+boardinfo_t leaderboard[MAX_CLIENT] = {};
 
 static void updategamestate(client_t* cl)
 {
@@ -38,13 +39,17 @@ static void updategamestate(client_t* cl)
         gs->sectorinfos[i].floorheight = sectors[i].floorheight;
         gs->sectorinfos[i].ceilheight = sectors[i].ceilheight;
     }
+    memcpy(gs->leaderboard, leaderboard, sizeof(leaderboard));
 
     memcpy(&cl->playstates[index], &cl->player.info, sizeof(playerinfo_t));
 }
 
 void allocgamestatesectors(void)
 {
-    int i, j;
+    int i, j, k;
+
+    for(i=0; i<MAX_CLIENT; i++)
+        dummystate.leaderboard[i].edict = leaderboard[i].edict = -1;
 
     free(dummystate.sectorinfos);
     dummystate.sectorinfos = calloc(nsectors, sizeof(sectorinfo_t));
@@ -53,7 +58,49 @@ void allocgamestatesectors(void)
         {
             free(clients[i].gamestates[j].sectorinfos);
             clients[i].gamestates[j].sectorinfos = calloc(nsectors, sizeof(sectorinfo_t));
+            for(k=0; k<MAX_CLIENT; k++)
+                clients[i].gamestates[j].leaderboard[k].edict = -1;
         }
+}
+
+static void addboarddeltas(int boardnum, client_t* cl, netbuf_t* buf)
+{
+    int fieldflags;
+    bool firstsend;
+    gamestate_t *gs;
+    boardinfo_t *compare;
+    boardinfo_t info;
+
+    info.edict = leaderboard[boardnum].edict;
+    info.frags = leaderboard[boardnum].frags;
+    memcpy(info.name, leaderboard[boardnum].name, PLAYER_MAXNAME+1);
+
+    if(cl->chan.inack < cl->firstdeltaseq)
+        gs = &dummystate;
+    else
+        gs = &cl->gamestates[cl->chan.inack % GAMESTATE_WINDOW];
+
+    compare = &gs->leaderboard[boardnum];
+
+    fieldflags = 0;
+    if(compare->edict != info.edict)
+        fieldflags |= BFIELD_EDICT;
+    if(compare->frags != info.frags)
+        fieldflags |= BFIELD_FRAGS;
+    if(strcmp(compare->name, info.name))
+        fieldflags |= BFIELD_NAME;
+
+    if(!fieldflags)
+        return;
+
+    netbuf_writeu16(buf, boardnum);
+    netbuf_writeu8(buf, fieldflags);
+    if(fieldflags & BFIELD_EDICT)
+        netbuf_writei16(buf, info.edict);
+    if(fieldflags & BFIELD_FRAGS)
+        netbuf_writeu16(buf, info.frags);
+    if(fieldflags & BFIELD_NAME)
+        netbuf_writedata(buf, info.name, sizeof(info.name));
 }
 
 static void addentdeltas(int edict, client_t* cl, netbuf_t* buf)
@@ -266,6 +313,11 @@ static void buildunreliable(client_t* cl, netbuf_t* buf)
 
         netbuf_writeu16(buf, 0xFFFF);
 
+        for(i=0; i<MAX_CLIENT; i++)
+            addboarddeltas(i, cl, buf);
+
+        netbuf_writeu16(buf, 0xFFFF);
+
         if(cl->firstdeltaseq == INT32_MAX)
             cl->firstdeltaseq = cl->chan.outseq + 1;
     }
@@ -286,7 +338,7 @@ void disconnectclient(int i)
     }
 
     cl->state = CLSTATE_DC;
-    printf("client %d (%s) disconnected\n", i, cl->username);
+    printf("client %d (%s) disconnected\n", i, cl->player.name);
 }
 
 void sendtoclients(void)
@@ -395,7 +447,7 @@ static void recvpacket(client_t* cl, void* buf, int len)
         switch(packettype)
         {
         case CVS_HANDSHAKE:
-            curpos += USERNAME_LEN;
+            curpos += PLAYER_MAXNAME + 1;
             break;
         case CSV_INPUT:
             if(!(curpos = recvinput(cl, buf, curpos, len)))
@@ -410,7 +462,7 @@ static void recvpacket(client_t* cl, void* buf, int len)
                 return;
             break;
         default:
-            fprintf(stderr, "recvpacket: bad packet id %d from client %d\n", packettype, (int) (cl - clients));
+            fprintf(stderr, "recvpacket: bad packet id %d from client %d (%s)\n", packettype, (int) (cl - clients), cl->player.name);
             return;
         }
     }
@@ -446,17 +498,30 @@ static void processhandshake(int dc, void* buf, int len)
         return;
     
     username = curpos;
-    curpos += USERNAME_LEN;
+    curpos += PLAYER_MAXNAME;
 
-    for(i=0; i<USERNAME_LEN; i++)
+    for(i=0; i<PLAYER_MAXNAME+1; i++)
         if(!username[i])
             break;
-    if(i >= USERNAME_LEN)
+    if(i == PLAYER_MAXNAME && username[i])
         return;
 
     for(i=0; i<MAX_CLIENT; i++)
+    {
         if(clients[i].state == CLSTATE_DC)
             break;
+        if(!strcmp(clients[i].player.name, username))
+        {
+            netbuf_init(&reply);
+            netbuf_writei32(&reply, 1);
+            netbuf_writei32(&reply, 0);
+            netbuf_writei16(&reply, 0);
+            netbuf_writeu8(&reply, SVC_NAMETAKEN);
+            net_send(dc, reply.data, reply.len);
+            netbuf_free(&reply);
+            return;
+        }
+    }
     if(i >= MAX_CLIENT)
     {
         netbuf_init(&reply);
@@ -473,7 +538,7 @@ static void processhandshake(int dc, void* buf, int len)
     clients[i].dc = dc;
     clients[i].lastrecv = (uint32_t)time(NULL);
     clients[i].firstdeltaseq = INT_MAX;
-    strcpy(clients[i].username, username);
+    strcpy(clients[i].name, username);
     
     memset(&clients[i].chan, 0, sizeof(netchan_t));
     netchan_recv(&clients[i].chan, buf, len);
@@ -499,6 +564,11 @@ static void processhandshake(int dc, void* buf, int len)
     netchan_queue(&clients[i].chan, &reply);
     
     netbuf_free(&reply);
+
+    leaderboard[i].edict = edict;
+    leaderboard[i].frags = 0;
+    memset(leaderboard[i].name, 0, sizeof(leaderboard[i].name));
+    strcpy(leaderboard[i].name, clients[i].name);
 }
 
 void recvfromclients(void)
@@ -566,6 +636,7 @@ void spawnplayer(client_t* client)
     player_addthinker(&client->player);
     client->player.mobj = &mobjs[edict];
     memset(client->player.mobj, 0, sizeof(object_t));
+    memcpy(client->player.name, client->name, PLAYER_MAXNAME+1);
     client->player.mobj->player = &client->player;
     client->player.mobj->info.exists = true;
     client->player.mobj->info.type = MT_PLAYER;
@@ -582,6 +653,8 @@ void spawnplayer(client_t* client)
     weapon_initstate(&client->player.info.weapon);
 
     client->player.dumb = false;
+
+    leaderboard[client - clients].edict = edict;
 
     level_addmobjthinker(client->player.mobj);
 }

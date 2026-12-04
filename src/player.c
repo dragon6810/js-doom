@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "move.h"
+#include "rand.h"
 #include "snd.h"
 #include "special.h"
 #include "level.h"

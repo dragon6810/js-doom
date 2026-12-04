@@ -26,15 +26,14 @@ float lastrecvtime = -1.0;
 static void connect(void)
 {
     netbuf_t buf;
-    char username[USERNAME_LEN];
+    char username[PLAYER_MAXNAME+1];
 
     memset(&serverconn.chan, 0, sizeof(netchan_t));
-    memset(username, 0, sizeof(username));
-    strncpy(username, "player", USERNAME_LEN - 1);
+    strncpy(username, player.name, PLAYER_MAXNAME);
 
     netbuf_init(&buf);
     netbuf_writeu8(&buf, CVS_HANDSHAKE);
-    netbuf_writedata(&buf, username, USERNAME_LEN);
+    netbuf_writedata(&buf, username, PLAYER_MAXNAME+1);
     netchan_queue(&serverconn.chan, &buf);
     netbuf_free(&buf);
 }
@@ -49,7 +48,6 @@ static void* recvsetplayedict(void* buf, void* curpos, int len)
     if(netpacketfull)
         return NULL;
 
-    printf("[net] setplayedict edict=%d\n", edict);
     if(!INRANGE(edict, 0, MAX_MOBJ-1))
         return curpos;
 
@@ -86,6 +84,53 @@ static void* recvsetplayedict(void* buf, void* curpos, int len)
 
     for(i = serverconn.chan.inack + 1; i <= serverconn.chan.outseq; i++)
         memset(&inputwindow[i % PRED_WINDOW], 0, sizeof(playercmd_t));
+
+    return curpos;
+}
+
+static void* recvboarddeltas(void* buf, void* curpos, int len)
+{
+    int boardnum;
+    int fields;
+    boardinfo_t *info;
+
+    if(!curpos)
+        return NULL;
+
+    while(1)
+    {
+        boardnum = net_readu16(buf, curpos, len);
+        curpos += 2;
+        if(boardnum == 0xFFFF || netpacketfull)
+            break;
+
+        fields = net_readu8(buf, curpos, len);
+        curpos += 1;
+        if(netpacketfull)
+            break;
+
+        info = &newgs.leaderboard[boardnum];
+        if(fields & BFIELD_EDICT)
+        {
+            info->edict = net_readi16(buf, curpos, len);
+            curpos += 2;
+        }
+        if(fields & BFIELD_FRAGS)
+        {
+            info->frags = net_readu16(buf, curpos, len);
+            curpos += 2;
+        }
+        if(fields & BFIELD_NAME)
+        {
+            net_readdata(info->name, PLAYER_MAXNAME+1, buf, curpos, len);
+            curpos += PLAYER_MAXNAME+1;
+        }
+    }
+
+    if(netpacketfull)
+        return NULL;
+
+    memcpy(leaderboard, newgs.leaderboard, sizeof(leaderboard));
 
     return curpos;
 }
@@ -342,7 +387,8 @@ static void* recventdeltas(void* buf, void* curpos, int len)
     if(netpacketfull)
         return NULL;
 
-    return recvsectordeltas(buf, curpos, len);
+    curpos = recvsectordeltas(buf, curpos, len);
+    return recvboarddeltas(buf, curpos, len);
 }
 
 static void* recvclev(void* buf, void* curpos, int len)
@@ -420,9 +466,13 @@ static void* recvshake(void* buf, void* curpos, int len)
 
     player.mobj = NULL;
 
+    memset(leaderboard, 0, sizeof(leaderboard));
+    memset(newgs.leaderboard, 0, sizeof(newgs.leaderboard));
+    for(i=0; i<MAX_CLIENT; i++)
+        leaderboard[i].edict = newgs.leaderboard[i].edict = -1;
+
     serverconn.state = CLSTATE_CONNECTED;
     curgs = CLGS_CONNECTED;
-    printf("[net] handshake ack, client id %d, edict id %d, curgs=%d\n", serverconn.clientid, serverconn.edict, (int)curgs);
 
     return curpos;
 }

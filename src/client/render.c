@@ -46,6 +46,8 @@ typedef struct visthing_s
     int y;
     mc_e color;
 
+    char name[PLAYER_MAXNAME+1];
+
     struct visthing_s *next, *prev;
 } visthing_t;
 
@@ -390,6 +392,9 @@ void render_drawthing(visthing_t* thing)
         else
             draw_transpostcolumn(post, transtbls[thing->color], thing->colormap, x, y1, y2, texmid, iscale, thing->scale);
     }
+
+    if(thing->name[0])
+        puts(thing->name);
 }
 
 void render_sortthings(void)
@@ -1234,6 +1239,8 @@ void render_seg(seg_t* seg)
 // returns true if it was culled
 bool render_visthinginfo(object_t* mobj, visthing_t* visthing)
 {
+    int i;
+
     fixed_t sinview, cosview;
     fixed_t dx, dy, dz, dist, centerx, centery, xpos, ypos;
     int x, y, w, h;
@@ -1315,6 +1322,18 @@ bool render_visthinginfo(object_t* mobj, visthing_t* visthing)
     visthing->y = y;
 
     visthing->color = mobj->info.color;
+    
+    visthing->name[0] = 0;
+    if(mobj->info.type == MT_PLAYER)
+    {
+        for(i=0; i<MAX_CLIENT; i++)
+        {
+            if(leaderboard[i].edict != mobj - mobjs)
+                continue;
+            strcpy(visthing->name, leaderboard[i].name);
+            break;
+        }
+    }
 
     return false;
 }

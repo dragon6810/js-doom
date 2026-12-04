@@ -21,6 +21,8 @@
 #define PFLAG_YELSKUL 0x40
 #define PFLAG_REDSKUL 0x80
 
+#define PLAYER_MAXNAME 16
+
 typedef struct
 {
     int flags;
@@ -46,6 +48,7 @@ typedef struct player_s
     thinker_t *thinker;
     playercmd_t lastcmd;
     float pickupcnt;
+    char name[PLAYER_MAXNAME + 1];
 
     bool dumb; // 'dumb' player, true for client, false for server
 } player_t;

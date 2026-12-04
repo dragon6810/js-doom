@@ -2,8 +2,9 @@
 #define _PACKETS_H
 
 #include "level.h"
+#include "player.h"
 
-#define USERNAME_LEN 16
+#define MAX_CLIENT 11
 
 #define FIELD_EXISTS 0x0001 // uint8_t
 #define FIELD_X 0x0002 // float
@@ -36,6 +37,10 @@
 #define PFIELD_PENDWPN 0x0400 // uint8_t (weapon_e)
 #define PFIELD_WPNTIME 0x0800 // float
 
+#define BFIELD_EDICT 0x01 // int16_t
+#define BFIELD_FRAGS 0x02 // uint16_t
+#define BFIELD_NAME  0x04 // char[PLAYER_MAXNAME+1]
+
 #define SND_HASEDICT 0x01 // uint16_t edict
 #define SND_HASPOS   0x02 // float x, float y
 
@@ -45,10 +50,18 @@ typedef struct
     float ceilheight;
 } sectorinfo_t;
 
+typedef struct
+{
+    int16_t edict; // -1 for none
+    uint16_t frags;
+    char name[PLAYER_MAXNAME+1];
+} boardinfo_t;
+
 typedef enum
 {
-    CVS_HANDSHAKE=0, // char username[USERNAME_LEN]
+    CVS_HANDSHAKE=0, // char username[PLAYER_MAXNAME+1]
     SVC_SERVERFULL, //
+    SVC_NAMETAKEN, //
     SVC_HANDSHAKE, // int32_t clientid, int16_t nwads, char[13][nwads] wadnames (in order)
     SVC_CHANGELEVEL, // int8_t episode, int8_t map
     SVC_ENTDELTAS, // n times (uint16_t edict, uint16_t fields, <fields>) 0xFFFF, n times (uint16_t sector, uint8_t fields, <fields>) 0xFFFF
@@ -66,6 +79,7 @@ typedef struct
     int maxmobj;
     objinfo_t mobjs[MAX_MOBJ];
     sectorinfo_t *sectorinfos;
+    boardinfo_t leaderboard[MAX_CLIENT];
 } gamestate_t;
 
 #endif
