@@ -319,14 +319,7 @@ void move_xy(object_t* mobj, float ft)
     && INRANGE(mobj->info.yvel, -0.0625 * 35.0, 0.0625 * 35.0))
     {
         mobj->info.xvel = mobj->info.yvel = 0;
-        if(mobj->player && INRANGE(mobj->info.state, S_PLAY_RUN1, S_PLAY_RUN4))
-            level_setmobjstate(mobj, S_PLAY);
     }
-    
-    if(mobj->player
-    && mobj->info.state == S_PLAY
-    && mobj->player->lastcmd.flags & 0xF)
-        level_setmobjstate(mobj, S_PLAY_RUN1);
 }
 
 void move_z(object_t* mobj, float ft)

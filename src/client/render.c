@@ -1,12 +1,14 @@
 #include "render.h"
 
 #include <assert.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "client.h"
 #include "draw.h"
 #include "level.h"
+#include "menu.h"
 #include "screen.h"
 #include "tex.h"
 #include "visweapon.h"
@@ -288,7 +290,7 @@ void render_maskedseg(drawseg_t* seg, int x1, int x2, fixed_t maxscale)
     }
 }
 
-void render_clipthing(visthing_t* visthing, int w)
+void render_clipthing(visthing_t* visthing, int w, int thingx)
 {
     int x;
     drawseg_t *drawseg;
@@ -301,8 +303,8 @@ void render_clipthing(visthing_t* visthing, int w)
         farthest = MIN(drawseg->scale1, drawseg->scale2);
         closest = MAX(drawseg->scale1, drawseg->scale2);
 
-        x1 = MAX(drawseg->x1, visthing->x);
-        x2 = MIN(drawseg->x2, visthing->x + w - 1);
+        x1 = MAX(drawseg->x1, thingx);
+        x2 = MIN(drawseg->x2, thingx + w - 1);
 
         if(x1 > x2)
             continue;
@@ -336,15 +338,18 @@ void render_clipthing(visthing_t* visthing, int w)
 
 void render_drawthing(visthing_t* thing)
 {
-    int x;
+    int x, i, y;
 
-    int w, h;
+    int thingw, w, h;
     fixed_t iscale, texmid;
     fixed_t s, sstep;
-    int y1, y2;
+    int x1, y1, y2;
+    int coloffs, gw;
+    pic_t *glyph;
     post_t *post;
+    char *c, curc;
 
-    w = fixedmul((fixed_t) thing->patch->w << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
+    thingw = w = fixedmul((fixed_t) thing->patch->w << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
     h = fixedmul((fixed_t) thing->patch->h << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
 
     if(w <= 0 || h <= 0)
@@ -359,7 +364,7 @@ void render_drawthing(visthing_t* thing)
         visthingbottom[x] = screens[SCR_LVL].h-1;
     }
 
-    render_clipthing(thing, w);
+    render_clipthing(thing, w, thing->x);
 
     if(thing->mirror)
     {
@@ -394,7 +399,69 @@ void render_drawthing(visthing_t* thing)
     }
 
     if(thing->name[0])
-        puts(thing->name);
+    {
+        w = fixedmul(menu_gettextwidth(thing->name) << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
+        h = MAX(fixedmul(8 << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT, 1);
+        x1 = thing->x + thingw / 2 - w / 2;
+
+        texmid = fixedmul(FLOATTOFIXED(halfy) - ((thing->y - h) << FIXEDSHIFT), iscale);
+
+        for(x=MAX(x1, 0); x<x1+w&&x<screenwidth; x++)
+        {
+            visthingtop[x] = 0;
+            visthingbottom[x] = screens[SCR_LVL].h-1;
+        }
+        render_clipthing(thing, w, x1);
+
+        sstep = iscale;
+        if(x1 < 0)
+        {
+            x = 0;
+            s = fixedmul((-x1) << FIXEDSHIFT, sstep);
+        }
+        else
+        {
+            x = x1;
+            s = 0;
+        }
+
+        for(; x<x1+w&&x<screenwidth; x++, s+=sstep)
+        {
+            y1 = MAX(thing->y - h, visthingtop[x]);
+            y2 = MIN(thing->y - 1, visthingbottom[x]);
+            if(y1 > y2)
+                continue;
+
+
+            coloffs = 0;
+            for(c=thing->name; *c; c++)
+            {
+                curc = *c;
+            trychar:
+                if(!textlumps[curc])
+                {
+                    if(curc >= 'a' && curc <= 'z')
+                    {
+                        curc = toupper(curc);
+                        goto trychar;
+                    }
+                    if(curc == ' ')
+                        coloffs += 8;
+                    continue;
+                }
+                wad_cache(textlumps[curc]);
+                glyph = textlumps[curc]->cache;
+                gw = glyph->w;
+                if((s >> FIXEDSHIFT) >= coloffs && (s >> FIXEDSHIFT) - coloffs < gw)
+                {
+                    post = (post_t*)((uint8_t*)glyph + glyph->postoffs[(s >> FIXEDSHIFT) - coloffs]);
+                    draw_postcolumn(post, colormap->maps[0], x, y1, y2, texmid, iscale, thing->scale);
+                    break;
+                }
+                coloffs += gw;
+            }
+        }
+    }
 }
 
 void render_sortthings(void)

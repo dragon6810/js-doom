@@ -73,6 +73,15 @@ void visweapon_tick(float ft)
     }
 }
 
+void A_Punch()
+{
+    if(weaponprediction)
+        return;
+    if(lastfiredstate == player.info.weapon.state)
+        return;
+    lastfiredstate = player.info.weapon.state;
+}
+
 void A_FirePistol()
 {
     if(weaponprediction)

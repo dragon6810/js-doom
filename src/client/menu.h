@@ -57,8 +57,11 @@ typedef struct
     float timeofselection;
 } menu_t;
 
+extern lumpinfo_t *textlumps[256];
+
 void menu_init(void);
 void menu_draw(menu_t* menu, float time);
+int menu_gettextwidth(const char* text);
 void menu_input(menu_t* menu, float time, bool select, bool press, bool left, bool right, bool backspace);
 
 #endif

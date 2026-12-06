@@ -38,7 +38,7 @@ void menu_init(void)
     textboxbg[2] = wad_findlump("M_LSRGHT", true);
 }
 
-static int menu_gettextwidth(const char* text)
+int menu_gettextwidth(const char* text)
 {
     const char *c;
     
