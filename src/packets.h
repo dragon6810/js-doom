@@ -72,6 +72,8 @@ typedef enum
     SVC_SETPLAYEDICT, // int32_t newedict
     CSV_RESPAWN, // 
     SVC_PICKUP, // (use purely for sound and fade, doesn't say what you got)
+    SVC_FINISHROUND, // switch to intermission screen until CHANGELEVEL packet
+    SVC_PHASETICS, // int32_t phasetics
 } packet_e;
 
 typedef struct

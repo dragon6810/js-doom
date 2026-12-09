@@ -1,0 +1,87 @@
+#include "round.h"
+
+#include <limits.h>
+
+#include "client.h"
+#include "netchan.h"
+#include "packets.h"
+#include "server.h"
+
+roundphase_e roundphase = -1;
+int roundtics = -1;
+
+void server_clev(int ep, int map)
+{
+    int i;
+    netbuf_t buf;
+
+    level_unload();
+    level_load(ep, map);
+    allocgamestatesectors();
+    server_filldummygs();
+
+    for(i=0; i<MAX_CLIENT; i++)
+    {
+        if(clients[i].state != CLSTATE_CONNECTED)
+            continue;
+
+        spawnplayer(&clients[i]);
+        leaderboard[i].frags = 0;
+        clients[i].firstdeltaseq = INT_MAX;
+
+        netbuf_init(&buf);
+        netbuf_writeu8(&buf, SVC_CHANGELEVEL);
+        netbuf_writeu8(&buf, level_episode);
+        netbuf_writeu8(&buf, level_map);
+        netbuf_writeu8(&buf, SVC_SETPLAYEDICT);
+        netbuf_writei32(&buf, (int) (clients[i].player.mobj - mobjs));
+        netchan_queue(&clients[i].chan, &buf);
+        netbuf_free(&buf);
+    }
+
+    roundphase = PHASE_PLAYING;
+    roundtics = ROUND_LEN;
+}
+
+void server_intermissionthink(void)
+{
+
+}
+
+void server_finishround(void)
+{
+    int i;
+    netbuf_t buf;
+
+    netbuf_init(&buf);
+    netbuf_writeu8(&buf, SVC_FINISHROUND);
+    for(i=0; i<MAX_CLIENT; i++)
+        if(clients[i].state == CLSTATE_CONNECTED)
+            netchan_queue(&clients[i].chan, &buf);
+    netbuf_free(&buf);
+
+    roundphase = PHASE_INTERMISSION;
+    roundtics = INTERMISSION_LEN;
+
+    level_unload();
+}
+
+void server_newround(void)
+{
+    server_clev(level_episode, level_map);
+}
+
+void server_filldummygs(void)
+{
+    int i;
+
+    dummystate.maxmobj = mobjmax;
+    for(i=0; i<=mobjmax; i++)
+        dummystate.mobjs[i] = mobjs[i].info;
+
+    for(i=0; i<nsectors; i++)
+    {
+        dummystate.sectorinfos[i].ceilheight = sectors[i].ceilheight;
+        dummystate.sectorinfos[i].floorheight = sectors[i].floorheight;
+    }
+}

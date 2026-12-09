@@ -6,12 +6,13 @@
 #include <unistd.h>
 
 #include "client.h"
-#include "net.h"
-#include "wad.h"
 #include "level.h"
+#include "net.h"
+#include "round.h"
+#include "server.h"
 #include "think.h"
+#include "wad.h"
 
-#define TICRATE         35
 #define TICMICROSECONDS (1000000 / TICRATE)
 
 static uint64_t nowmicro(void)
@@ -27,29 +28,40 @@ static void tic(void)
 {
     recvfromclients();
 
-    think(1.0 / TICRATE, (float) ntics / TICRATE);
+    switch(roundphase)
+    {
+    case PHASE_PLAYING:
+        think(1.0 / TICRATE, (float) ntics / TICRATE);
+        break;
+    case PHASE_INTERMISSION:
+        server_intermissionthink();
+        break;
+    default:
+        break;
+    }
 
     sendtoclients();
 
     ntics++;
+    roundtics--;
+
+    if(roundtics <= 0)
+    {
+        switch(roundphase)
+        {
+        case PHASE_PLAYING:
+            server_finishround();
+            break;
+        case PHASE_INTERMISSION:
+            server_newround();
+            break;
+        default:
+            break;
+        }
+    }
 }
 
 int ep = -1, map = -1;
-
-static void filldummygs(void)
-{
-    int i;
-
-    dummystate.maxmobj = mobjmax;
-    for(i=0; i<=mobjmax; i++)
-        dummystate.mobjs[i] = mobjs[i].info;
-
-    for(i=0; i<nsectors; i++)
-    {
-        dummystate.sectorinfos[i].ceilheight = sectors[i].ceilheight;
-        dummystate.sectorinfos[i].floorheight = sectors[i].floorheight;
-    }
-}
 
 static void parseargs(int argc, char** argv)
 {
@@ -85,14 +97,12 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    level_load(ep, map);
-    allocgamestatesectors();
-    filldummygs();
-
     net_init();
     player_init();
 
     nexttic = nowmicro();
+
+    server_clev(ep, map);
 
     while (1)
     {

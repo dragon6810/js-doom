@@ -14,6 +14,7 @@ int net_recv_disconnect(int *dc_out);
 #include "netchan.h"
 #include "player.h"
 #include "rand.h"
+#include "round.h"
 #include "snd.h"
 #include "wad.h"
 
@@ -299,6 +300,9 @@ static void buildunreliable(client_t* cl, netbuf_t* buf)
 
     if(cl->state == CLSTATE_CONNECTED)
     {
+        netbuf_writeu8(buf, SVC_PHASETICS);
+        netbuf_writei32(buf, roundtics);
+
         addplaydeltas(cl, buf);
 
         netbuf_writeu8(buf, SVC_ENTDELTAS);
@@ -386,6 +390,8 @@ void* recvrespawn(client_t* cl, void* buf, void* curpos, int len)
         return curpos;
     if(cl->player.mobj->info.health)
         return curpos;
+    if(roundphase == PHASE_INTERMISSION)
+        return curpos;
 
     spawnplayer(cl);
 
@@ -401,6 +407,8 @@ void* recvrespawn(client_t* cl, void* buf, void* curpos, int len)
 void* recvuse(client_t* cl, void* buf, void* curpos, int len)
 {
     player_use(&cl->player);
+    if(roundphase == PHASE_INTERMISSION)
+        return curpos;
     return curpos;
 }
 
@@ -417,6 +425,9 @@ void* recvinput(client_t* cl, void* buf, void* curpos, int len)
     
     if(netpacketfull)
         return NULL;
+    
+    if(roundphase == PHASE_INTERMISSION)
+        return curpos;
 
     cl->buttons = cmd.flags;
     player_docmd(&cl->player, &cmd);

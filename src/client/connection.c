@@ -16,6 +16,7 @@
 #include "packets.h"
 #include "predict.h"
 #include "render.h"
+#include "round.h"
 #include "snd.h"
 #include "stbar.h"
 #include "wad.h"
@@ -526,10 +527,17 @@ static void recvpacket(void *buf, int len)
         case SVC_PICKUP:
             player.pickupcnt += 6;
             break;
+        case SVC_PHASETICS:
+            roundtics = net_readi32(buf, curpos, len);
+            curpos += 4;
+            break;
         default:
             fprintf(stderr, "bad packet id %d from server\n", packid);
             return;
         }
+
+        if(netpacketfull)
+            break;
     }
 }
 

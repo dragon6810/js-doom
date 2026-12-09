@@ -1399,3 +1399,50 @@ void level_load(int e, int m)
 
     printf("loaded %s\n", levelname);
 }
+
+void level_unload(void)
+{
+    int i;
+
+    for(i=0; i<=mobjmax; i++)
+        if(mobjs[i].thinker)
+            freethinker(mobjs[i].thinker);
+
+    for(i=0; i<nsectors; i++)
+    {
+        if(sectors[i].thinker)
+            freethinker(sectors[i].thinker);
+        free(sectors[i].lines);
+    }
+
+    if(blockmap.blks)
+    {
+        for(i=0; i<blockmap.w*blockmap.h; i++)
+            free(blockmap.blks[i].lines);
+        free(blockmap.blks);
+    }
+
+    free(verts);
+    free(sectors);
+    free(sidedefs);
+    free(linedefs);
+    free(ssectors);
+    free(nodes);
+    free(segs);
+
+    verts = NULL;
+    sectors = NULL;
+    sidedefs = NULL;
+    linedefs = NULL;
+    ssectors = NULL;
+    nodes = NULL;
+    segs = NULL;
+
+    nverts = nsectors = nsidedefs = nlinedefs = nssectors = nnodes = nsegs = 0;
+
+    blockmap.blks = NULL;
+    blockmap.w = blockmap.h = 0;
+
+    numdmstarts = 0;
+    mobjmax = -1;
+}
