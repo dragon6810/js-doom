@@ -169,15 +169,17 @@ static void display(float frametime, float curtime, float progtime)
             if(!player.mobj)
                 break;
 
+            snapentities();
             predictplayer();
             interpsectors(curtime / 1000.0);
-            interpentities(curtime / 1000.0);
 
             weaponprediction = false;
             player.lastcmd = inputcmd;
             player_docmd(&player, &inputcmd);
             weapon_tickstate(&player.info.weapon, frametime);
-            
+
+            interpentities(curtime / 1000.0);
+
             visweapon_tick(inputcmd.frametime);
 
             playerz = mobjs[serverconn.edict].info.z;

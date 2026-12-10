@@ -42,6 +42,27 @@ void predictplayer(void)
     }
 }
 
+void snapentities(void)
+{
+    int i;
+
+    for(i=0; i<=newgs.maxmobj; i++)
+    {
+        if(i == serverconn.edict)
+            continue;
+
+        level_unplacemobj(&mobjs[i]);
+        if(!newgs.mobjs[i].exists)
+        {
+            memset(&mobjs[i].info, 0, sizeof(objinfo_t));
+            continue;
+        }
+
+        mobjs[i].info = newgs.mobjs[i];
+        level_placemobj(&mobjs[i]);
+    }
+}
+
 void interpent(float t, int edict)
 {
     objinfo_t *obj, *old, *new;
