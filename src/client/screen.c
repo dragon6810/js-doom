@@ -4,6 +4,7 @@
 #include <SDL.h>
 
 #include "client.h"
+#include "round.h"
 
 SDL_Renderer *renderer;
 SDL_Texture *screenTexture;
@@ -57,8 +58,15 @@ void screen_initscreens(void)
         free(screens[SCR_MENU].pixels);
     screens[SCR_MENU].w = screenwidth;
     screens[SCR_MENU].h = screenheight;
-    screens[SCR_LVL].x = screens[SCR_LVL].y = 0;
+    screens[SCR_MENU].x = screens[SCR_MENU].y = 0;
     screens[SCR_MENU].pixels = malloc(screens[SCR_MENU].w * screens[SCR_MENU].h * sizeof(uint8_t));
+
+    if(screens[SCR_INTERMISSION].pixels)
+        free(screens[SCR_INTERMISSION].pixels);
+    screens[SCR_INTERMISSION].w = screenwidth;
+    screens[SCR_INTERMISSION].h = screenheight;
+    screens[SCR_INTERMISSION].x = screens[SCR_INTERMISSION].y = 0;
+    screens[SCR_INTERMISSION].pixels = malloc(screens[SCR_INTERMISSION].w * screens[SCR_INTERMISSION].h * sizeof(uint8_t));
 }
 
 void screen_present(void)
@@ -78,8 +86,19 @@ void screen_present(void)
         stopscr = SCR_MENU + 1;
         break;
     case CLGS_CONNECTED:
-        startscr = SCR_LVL;
-        stopscr = SCR_ST + 1;
+        switch(roundphase)
+        {
+        case PHASE_PLAYING:
+            startscr = SCR_LVL;
+            stopscr = SCR_ST + 1;
+            break;
+        case PHASE_INTERMISSION:
+            startscr = SCR_INTERMISSION;
+            stopscr = SCR_INTERMISSION + 1;
+            break;
+        default:
+            break;
+        }
         break;
     default:
         startscr = stopscr = -1;

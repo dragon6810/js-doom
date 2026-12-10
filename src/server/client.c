@@ -334,12 +334,13 @@ void disconnectclient(int i)
     if(cl->state == CLSTATE_DC)
         return;
 
-    if(cl->player.mobj)
+    if(roundphase == PHASE_PLAYING && cl->player.mobj)
     {
         level_unplacemobj(cl->player.mobj);
-        player_free(&cl->player);
         memset(&cl->player.mobj->info, 0, sizeof(objinfo_t));
     }
+
+    player_free(&cl->player);
 
     cl->state = CLSTATE_DC;
     printf("client %d (%s) disconnected\n", i, cl->player.name);
@@ -554,23 +555,29 @@ static void processhandshake(int dc, void* buf, int len)
     memset(&clients[i].chan, 0, sizeof(netchan_t));
     netchan_recv(&clients[i].chan, buf, len);
 
-    spawnplayer(&clients[i]);
-    edict = clients[i].player.mobj - mobjs;
-
     netbuf_init(&reply);
     netbuf_writeu8(&reply, SVC_HANDSHAKE);
     netbuf_writei32(&reply, i);
+
+    netbuf_writeu8(&reply, roundphase);
 
     netbuf_writei16(&reply, nwads);
     for(j=0; j<nwads; j++)
         netbuf_writedata(&reply, wadnames[j], 13);
 
-    netbuf_writeu8(&reply, SVC_CHANGELEVEL);
-    netbuf_writeu8(&reply, level_episode);
-    netbuf_writeu8(&reply, level_map);
+    edict = -1;
+    if(roundphase == PHASE_PLAYING)
+    {
+        spawnplayer(&clients[i]);
+        edict = clients[i].player.mobj - mobjs;
 
-    netbuf_writeu8(&reply, SVC_SETPLAYEDICT);
-    netbuf_writei32(&reply, edict);
+        netbuf_writeu8(&reply, SVC_CHANGELEVEL);
+        netbuf_writeu8(&reply, level_episode);
+        netbuf_writeu8(&reply, level_map);
+
+        netbuf_writeu8(&reply, SVC_SETPLAYEDICT);
+        netbuf_writei32(&reply, edict);
+    }
 
     netchan_queue(&clients[i].chan, &reply);
     

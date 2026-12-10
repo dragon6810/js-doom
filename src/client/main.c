@@ -1,5 +1,6 @@
 #include <arpa/inet.h>
 #include <emscripten.h>
+#include <rand.h>
 #include <SDL.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -9,6 +10,8 @@
 #include "clsnd.h"
 #include "connection.h"
 #include "draw.h"
+#include "hud.h"
+#include "intermission.h"
 #include "level.h"
 #include "mainmenu.h"
 #include "menu.h"
@@ -17,6 +20,7 @@
 #include "predict.h"
 #include "rand.h"
 #include "render.h"
+#include "round.h"
 #include "screen.h"
 #include "snd.h"
 #include "stbar.h"
@@ -153,34 +157,45 @@ static void display(float frametime, float curtime, float progtime)
         mainmenu_draw(progtime, menutab, menusel, menuleft, menuright, menubackspace);
         break;
     case CLGS_CONNECTED:
-        if(!player.mobj)
-            break;
-
-        predictplayer();
-        interpsectors(curtime / 1000.0);
-        interpentities(curtime / 1000.0);
-
-        weaponprediction = false;
-        player_docmd(&player, &inputcmd);
-        weapon_tickstate(&player.info.weapon, frametime);
-        
-        visweapon_tick(inputcmd.frametime);
-
-        playerz = mobjs[serverconn.edict].info.z;
-        if(lastplayerz != INFINITY && playerz > lastplayerz)
+        switch(roundphase)
         {
-            pviewheight -= playerz - lastplayerz;
-            deltaviewheight = (41.0 - pviewheight) / 8;
-        }
-        lastplayerz = playerz;
+        case PHASE_PLAYING:
+            if(!player.mobj)
+                break;
 
-        viewx = mobjs[serverconn.edict].info.x;
-        viewy = mobjs[serverconn.edict].info.y;
-        viewz = player_getviewheight(&mobjs[serverconn.edict], progtime, frametime);
-        viewangle = mobjs[serverconn.edict].info.angle;
-        snd_update(viewx, viewy, viewangle);
-        render(progtime);
-        stbar_draw();
+            predictplayer();
+            interpsectors(curtime / 1000.0);
+            interpentities(curtime / 1000.0);
+
+            weaponprediction = false;
+            player_docmd(&player, &inputcmd);
+            weapon_tickstate(&player.info.weapon, frametime);
+            
+            visweapon_tick(inputcmd.frametime);
+
+            playerz = mobjs[serverconn.edict].info.z;
+            if(lastplayerz != INFINITY && playerz > lastplayerz)
+            {
+                pviewheight -= playerz - lastplayerz;
+                deltaviewheight = (41.0 - pviewheight) / 8;
+            }
+            lastplayerz = playerz;
+
+            viewx = mobjs[serverconn.edict].info.x;
+            viewy = mobjs[serverconn.edict].info.y;
+            viewz = player_getviewheight(&mobjs[serverconn.edict], progtime, frametime);
+            viewangle = mobjs[serverconn.edict].info.angle;
+            snd_update(viewx, viewy, viewangle);
+            render(progtime);
+            hud_draw();
+            stbar_draw();
+            break;
+        case PHASE_INTERMISSION:
+            intermission_draw();
+            break;
+        default:
+            break;
+        }
         break;
     default:
         break;
@@ -266,8 +281,8 @@ int main()
     draw_init();
     mainmenu_init();
 
-    adj = adjectives[mrand() % 10];
-    noun = nouns[mrand() % 10];
+    adj = adjectives[rand() % 10];
+    noun = nouns[rand() % 10];
     snprintf(player.name, PLAYER_MAXNAME, "%s %s", adj, noun);
 
     wad_load("doom.wad");
@@ -275,6 +290,7 @@ int main()
     screen_setpal(palettes[0]);
     mainmenu_findlumps();
     menu_init();
+    intermission_init();
 
     stbar_makethink();
 

@@ -62,7 +62,7 @@ typedef enum
     CVS_HANDSHAKE=0, // char username[PLAYER_MAXNAME+1]
     SVC_SERVERFULL, //
     SVC_NAMETAKEN, //
-    SVC_HANDSHAKE, // int32_t clientid, int16_t nwads, char[13][nwads] wadnames (in order)
+    SVC_HANDSHAKE, // int32_t clientid, uint8_t phase, int16_t nwads, char[13][nwads] wadnames (in order)
     SVC_CHANGELEVEL, // int8_t episode, int8_t map
     SVC_ENTDELTAS, // n times (uint16_t edict, uint16_t fields, <fields>) 0xFFFF, n times (uint16_t sector, uint8_t fields, <fields>) 0xFFFF
     CSV_INPUT, // uint8_t flags, uint32_t (angle_t) angle, float frametime

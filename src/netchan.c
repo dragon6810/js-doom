@@ -14,6 +14,7 @@ static void netchan_trytransfermsg(netchan_t* state)
         state->nmsg--;
 
         memmove(&state->msg[0], &state->msg[1], state->nmsg * MAX_PACKET);
+        memmove(&state->msgsizes[0], &state->msgsizes[1], state->nmsg * sizeof(state->msgsizes[0]));
     }
 }
 

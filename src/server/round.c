@@ -5,6 +5,7 @@
 #include "client.h"
 #include "netchan.h"
 #include "packets.h"
+#include "rand.h"
 #include "server.h"
 
 roundphase_e roundphase = -1;
@@ -68,6 +69,7 @@ void server_finishround(void)
 
 void server_newround(void)
 {
+    level_map = prand() % 9;
     server_clev(level_episode, level_map);
 }
 

@@ -135,7 +135,7 @@ static int menu_getelleft(menuel_t* menuel)
     }
 }
 
-static void menu_drawtext(int x, int y, const char* text, bool monospace)
+void menu_drawtext(int x, int y, const char* text, bool monospace)
 {
     const char *c;
 

@@ -10,6 +10,7 @@ typedef enum
     SCR_LVL=0,
     SCR_ST,
     SCR_MENU,
+    SCR_INTERMISSION,
 
     NUM_SCR,
 } screen_e;

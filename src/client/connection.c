@@ -407,6 +407,7 @@ static void* recvclev(void* buf, void* curpos, int len)
 
     level_load(e, m);
     mus_start(e, m);
+    roundphase = PHASE_PLAYING;
 
     free(oldgs.sectorinfos);
     free(newgs.sectorinfos);
@@ -439,6 +440,11 @@ static void* recvshake(void* buf, void* curpos, int len)
         return NULL;
 
     serverconn.edict = -1;
+
+    roundphase = net_readu8(buf, curpos, len);
+    curpos++;
+    if(netpacketfull)
+        return NULL;
 
     nwads = net_readi16(buf, curpos, len);
     curpos += 2;
@@ -526,6 +532,10 @@ static void recvpacket(void *buf, int len)
             break;
         case SVC_PICKUP:
             player.pickupcnt += 6;
+            break;
+        case SVC_FINISHROUND:
+            level_unload();
+            roundphase = PHASE_INTERMISSION;
             break;
         case SVC_PHASETICS:
             roundtics = net_readi32(buf, curpos, len);

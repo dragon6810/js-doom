@@ -61,6 +61,7 @@ extern lumpinfo_t *textlumps[256];
 
 void menu_init(void);
 void menu_draw(menu_t* menu, float time);
+void menu_drawtext(int x, int y, const char* text, bool monospace);
 int menu_gettextwidth(const char* text);
 void menu_input(menu_t* menu, float time, bool select, bool press, bool left, bool right, bool backspace);
 
