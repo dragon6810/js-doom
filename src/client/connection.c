@@ -43,8 +43,16 @@ static void* recvsetplayedict(void* buf, void* curpos, int len)
 {
     int i;
     int edict;
+    float spawnx, spawny;
+    angle_t spawnangle;
 
     edict = net_readi32(buf, curpos, len);
+    curpos += 4;
+    spawnx = net_readfloat(buf, curpos, len);
+    curpos += 4;
+    spawny = net_readfloat(buf, curpos, len);
+    curpos += 4;
+    spawnangle = net_readu32(buf, curpos, len);
     curpos += 4;
     if(netpacketfull)
         return NULL;
@@ -65,6 +73,9 @@ static void* recvsetplayedict(void* buf, void* curpos, int len)
     player.dumb = true;
     player.mobj->info.exists = true;
     player.mobj->info.type = MT_PLAYER;
+    player.mobj->info.x = spawnx;
+    player.mobj->info.y = spawny;
+    player.mobj->info.angle = spawnangle;
     player.mobj->info.health = mobjinfo[MT_PLAYER].spawnhealth;
     player.mobj->info.flags = mobjinfo[MT_PLAYER].flags;
     player.mobj->info.height = mobjinfo[MT_PLAYER].height;

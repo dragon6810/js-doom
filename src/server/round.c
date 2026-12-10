@@ -38,6 +38,9 @@ void server_clev(int ep, int map)
         netbuf_writeu8(&buf, level_map);
         netbuf_writeu8(&buf, SVC_SETPLAYEDICT);
         netbuf_writei32(&buf, (int) (clients[i].player.mobj - mobjs));
+        netbuf_writefloat(&buf, clients[i].player.mobj->info.x);
+        netbuf_writefloat(&buf, clients[i].player.mobj->info.y);
+        netbuf_writeu32(&buf, clients[i].player.mobj->info.angle);
         netchan_queue(&clients[i].chan, &buf);
         netbuf_free(&buf);
     }

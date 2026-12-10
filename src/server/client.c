@@ -403,6 +403,9 @@ void* recvrespawn(client_t* cl, void* buf, void* curpos, int len)
     netbuf_init(&netbuf);
     netbuf_writeu8(&netbuf, SVC_SETPLAYEDICT);
     netbuf_writei32(&netbuf, (int) (cl->player.mobj - mobjs));
+    netbuf_writefloat(&netbuf, cl->player.mobj->info.x);
+    netbuf_writefloat(&netbuf, cl->player.mobj->info.y);
+    netbuf_writeu32(&netbuf, cl->player.mobj->info.angle);
     netchan_queue(&cl->chan, &netbuf);
     netbuf_free(&netbuf);
 
@@ -581,6 +584,9 @@ static void processhandshake(int dc, void* buf, int len)
 
         netbuf_writeu8(&reply, SVC_SETPLAYEDICT);
         netbuf_writei32(&reply, edict);
+        netbuf_writefloat(&reply, clients[i].player.mobj->info.x);
+        netbuf_writefloat(&reply, clients[i].player.mobj->info.y);
+        netbuf_writeu32(&reply, clients[i].player.mobj->info.angle);
     }
 
     netchan_queue(&clients[i].chan, &reply);
@@ -636,6 +642,41 @@ void recvfromclients(void)
     }
 }
 
+static float startx, starty, startz;
+static bool isoccupied;
+
+static void checkoccupied(object_t* object)
+{
+    if(~object->info.flags & MF_SOLID)
+        return;
+
+    isoccupied = true;
+}
+
+static startloc_t* findstart(void)
+{
+    int attempts;
+    startloc_t *start;
+
+    attempts = 16;
+    while(attempts--)
+    {
+        start = &dmstarts[prand() % numdmstarts];
+        startx = start->x;
+        starty = start->y;
+        startz = level_getpointssector(start->x, start->y)->sector->floorheight;
+        isoccupied = false;
+        level_thingcollisions(startx, starty, mobjinfo[MT_PLAYER].radius, NULL, checkoccupied);
+        
+        if(!isoccupied)
+            return start;
+    }
+
+    level_telefrag(startx, starty, mobjinfo[MT_PLAYER].radius, NULL);
+
+    return start;
+}
+
 void spawnplayer(client_t* client)
 {
     int edict;
@@ -645,7 +686,7 @@ void spawnplayer(client_t* client)
     edict = level_findnewedict();
     assert(edict != -1);
 
-    start = &dmstarts[prand() % numdmstarts];
+    start = findstart();
 
     if(client->player.thinker)
         freethinker(client->player.thinker);

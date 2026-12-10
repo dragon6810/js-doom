@@ -1391,7 +1391,7 @@ bool render_visthinginfo(object_t* mobj, visthing_t* visthing)
     visthing->color = mobj->info.color;
     
     visthing->name[0] = 0;
-    if(mobj->info.type == MT_PLAYER)
+    if(mobj->info.type == MT_PLAYER && INRANGE(mobj->info.state, S_PLAY, S_PLAY_PAIN2))
     {
         for(i=0; i<MAX_CLIENT; i++)
         {

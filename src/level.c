@@ -810,7 +810,10 @@ void level_damagemobj(object_t* obj, int dmg, object_t* inflictor, object_t* src
     if(obj->info.health <= 0)
         return;
 
-    obj->info.attacker = inflictor - mobjs;
+    if(inflictor)
+        obj->info.attacker = inflictor - mobjs;
+    else
+        obj->info.attacker = -1;
 
     if(obj->player)
         level_damageplayer(obj, dmg, inflictor, src);
@@ -847,7 +850,7 @@ void level_damagemobj(object_t* obj, int dmg, object_t* inflictor, object_t* src
             snd_queueedict(mobjinfo[obj->info.type].deathsound, obj - mobjs);
         }
         obj->info.health = 0;
-        if(obj->player && src->player && !src->player->dumb)
+        if(obj->player && src && src->player && !src->player->dumb)
             src->player->info.frags++;
         return;
     }
@@ -958,6 +961,24 @@ void level_removemobj(object_t* obj)
     if(obj->thinker)
         freethinker(obj->thinker);
     obj->info.exists = false;
+}
+
+static object_t *telefraginflictor;
+
+static void level_telefragcallback(object_t* object)
+{
+    if(~object->info.flags & MF_SOLID)
+        return;
+    if(~object->info.flags & MF_SHOOTABLE)
+        return;
+
+    level_damagemobj(object, 10000, NULL, telefraginflictor);
+}
+
+void level_telefrag(float x, float y, float radius, object_t* inflictor)
+{
+    telefraginflictor = inflictor;
+    level_thingcollisions(x, y, radius, NULL, level_telefragcallback);
 }
 
 void level_loadthings(lumpinfo_t* header)
