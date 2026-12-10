@@ -4,6 +4,7 @@
 #include <SDL.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "client.h"
@@ -12,6 +13,7 @@
 #include "draw.h"
 #include "hud.h"
 #include "intermission.h"
+#include "leaderboard.h"
 #include "level.h"
 #include "mainmenu.h"
 #include "menu.h"
@@ -67,6 +69,7 @@ void dorespawn(void)
 
 bool uselastframe = false;
 char textinputchar = 0;
+bool openleaderboard = false;
 
 static bool menutab = false, menusel = false, menuleft = false, menuright = false, menubackspace = false;
 
@@ -129,6 +132,8 @@ void gatherinput(void)
     if(keystates[SDL_SCANCODE_LEFT]) inputcmd.angle += turnspeed;
     if(keystates[SDL_SCANCODE_RIGHT]) inputcmd.angle -= turnspeed;
 
+    openleaderboard = keystates[SDL_SCANCODE_TAB];
+
     if(keystates[SDL_SCANCODE_SPACE])
     {
         if(!uselastframe)
@@ -188,6 +193,8 @@ static void display(float frametime, float curtime, float progtime)
             snd_update(viewx, viewy, viewangle);
             render(progtime);
             hud_draw();
+            if(openleaderboard)
+                leaderboard_draw();
             stbar_draw();
             break;
         case PHASE_INTERMISSION:
@@ -281,6 +288,7 @@ int main()
     draw_init();
     mainmenu_init();
 
+    srand((unsigned int)time(NULL));
     adj = adjectives[rand() % 10];
     noun = nouns[rand() % 10];
     snprintf(player.name, PLAYER_MAXNAME, "%s %s", adj, noun);

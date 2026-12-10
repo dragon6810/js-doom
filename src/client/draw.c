@@ -40,6 +40,35 @@ void draw_init(void)
     draw_remaprange(transtbls[MC_FRS], 112, 16, 152, 8);
 }
 
+void draw_rect(uint8_t col, int x, int y, int w, int h)
+{
+    int ix, iy;
+
+    if(x < 0)
+    {
+        w += x;
+        x = 0;
+    }
+    if(y < 0)
+    {
+        h += y;
+        y = 0;
+    }
+    if(x + w > drawscreen->w)
+        w = drawscreen->w - x;
+    if(y + h > drawscreen->h)
+        h = drawscreen->h - y;
+    
+    if(w <= 0)
+        return;
+    if(h <= 0)
+        return;
+
+    for(ix=x; ix<x+w; ix++)
+        for(iy=y; iy<y+h; iy++)
+            drawscreen->pixels[(iy - drawscreen->y) * drawscreen->w + ix] = col;
+}
+
 void draw_scaledpic(pic_t* pic, uint8_t* trans, uint8_t* colmap, fixed_t x, fixed_t y)
 {
     fixed_t s;

@@ -793,7 +793,7 @@ static void level_damageplayer(object_t* obj, int dmg, object_t* inflictor, obje
     if(!obj->player->info.armor)
         obj->player->info.flags &= ~PFLAG_BLUARMOR;
 
-    if(obj->info.health < 0)
+    if(0 && obj->info.health < 0)
     {
         damager = level_findplayersrc(src);
         if(damager)

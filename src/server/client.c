@@ -354,10 +354,14 @@ void sendtoclients(void)
     netbuf_t reliable;
 
     for(i=0; i<MAX_CLIENT; i++)
+        if(clients[i].state != CLSTATE_DC)
+            leaderboard[i].frags = clients[i].player.info.frags;
+
+    for(i=0; i<MAX_CLIENT; i++)
     {
         if(clients[i].state == CLSTATE_DC)
             continue;
-        
+
         if(clients[i].chan.outseq > clients[i].chan.lastseen)
             continue;
         clients[i].chan.outseq = clients[i].chan.lastseen;
