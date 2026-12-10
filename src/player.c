@@ -55,9 +55,6 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
     && curwpnplayer->info.weapon.state != wpndefs[curwpnplayer->info.weapon.cur].downst)
         weapon_dropweapon(&curwpnplayer->info.weapon);
 
-    if(!thinker->player->dumb)
-        weapon_tickstate(&thinker->player->info.weapon, frametime);
-
     if(INRANGE(thinker->player->mobj->info.state, S_PLAY, S_PLAY_PAIN2))
     {
         if(!thinker->player->dumb

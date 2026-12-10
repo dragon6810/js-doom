@@ -33,6 +33,8 @@ typedef struct
     int dc;
     uint32_t lastrecv;
     int firstdeltaseq;
+    int lastcmdseq;
+    int sentseqs[GAMESTATE_WINDOW];
 
     char name[PLAYER_MAXNAME+1];
 } client_t;

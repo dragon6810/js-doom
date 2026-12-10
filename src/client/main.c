@@ -174,6 +174,7 @@ static void display(float frametime, float curtime, float progtime)
             interpentities(curtime / 1000.0);
 
             weaponprediction = false;
+            player.lastcmd = inputcmd;
             player_docmd(&player, &inputcmd);
             weapon_tickstate(&player.info.weapon, frametime);
             

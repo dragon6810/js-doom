@@ -633,15 +633,31 @@ void recvfromserver(float curtime)
     }
 }
 
+static void writecmd(netbuf_t* buf, const playercmd_t* cmd)
+{
+    netbuf_writeu8(buf, cmd->flags);
+    netbuf_writeu32(buf, cmd->angle);
+    netbuf_writeu8(buf, cmd->switchwpn);
+    netbuf_writefloat(buf, cmd->frametime);
+}
+
 void buildunreliable(netbuf_t* buf)
 {
+    int i, n;
+    int seq;
+
     if(!sendinputs)
         return;
+
+    seq = serverconn.chan.outseq + 1;
+    
+    n = MIN(CMD_BACKUP, seq);
+
     netbuf_writeu8(buf, CSV_INPUT);
-    netbuf_writeu8(buf, inputcmd.flags);
-    netbuf_writeu32(buf, inputcmd.angle);
-    netbuf_writeu8(buf, inputcmd.switchwpn);
-    netbuf_writefloat(buf, inputcmd.frametime);
+    netbuf_writeu8(buf, n);
+    for(i=n-1; i>0; i--)
+        writecmd(buf, &inputwindow[(seq - i) % PRED_WINDOW]);
+    writecmd(buf, &inputcmd);
 }
 
 void sendtoserver(void)

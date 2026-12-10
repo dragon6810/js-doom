@@ -33,6 +33,9 @@ void predictplayer(void)
     weaponprediction = true;
     for(i=start; i<=end; i++)
     {
+        if(inputwindow[i % PRED_WINDOW].frametime <= 0)
+            continue;
+
         player.lastcmd = inputwindow[i % PRED_WINDOW];
         player_docmd(&player, &inputwindow[i % PRED_WINDOW]);
         weapon_tickstate(&player.info.weapon, inputwindow[i % PRED_WINDOW].frametime);

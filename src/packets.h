@@ -6,6 +6,9 @@
 
 #define MAX_CLIENT 11
 
+// how many commands each input packet carries (the newest plus older ones)
+#define CMD_BACKUP 4
+
 #define FIELD_EXISTS 0x0001 // uint8_t
 #define FIELD_X 0x0002 // float
 #define FIELD_Y 0x0004 // float
@@ -65,7 +68,7 @@ typedef enum
     SVC_HANDSHAKE, // int32_t clientid, uint8_t phase, int16_t nwads, char[13][nwads] wadnames (in order)
     SVC_CHANGELEVEL, // int8_t episode, int8_t map
     SVC_ENTDELTAS, // n times (uint16_t edict, uint16_t fields, <fields>) 0xFFFF, n times (uint16_t sector, uint8_t fields, <fields>) 0xFFFF
-    CSV_INPUT, // uint8_t flags, uint32_t (angle_t) angle, float frametime
+    CSV_INPUT, // uint8_t n, n times (uint8_t flags, uint32_t (angle_t) angle, uint8_t switchwpn, float frametime), oldest first, last is this packet's seq
     CSV_USE, //
     SVC_PLAYERDELTAS, // uint16_t fields, <fields>
     SVC_SOUND, // uint8_t sfxid, uint8_t flags, [uint16_t edict] OR [float x, float y]

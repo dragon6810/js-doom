@@ -1007,7 +1007,7 @@ void level_loadthings(lumpinfo_t* header)
                 continue;
             dmstarts[numdmstarts].x = mapthings[i].x;
             dmstarts[numdmstarts].y = mapthings[i].y;
-            dmstarts[numdmstarts].angle = mapthings[i].angle;
+            dmstarts[numdmstarts].angle = mapthings[i].angle * ANG1;
             numdmstarts++;
             continue;
         }

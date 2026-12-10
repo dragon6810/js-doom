@@ -5,8 +5,8 @@
 
 #include "net.h"
 
-// seq + ack + qport
-#define HEADER_SIZE 10
+// seq + ack + qport + reliable length
+#define HEADER_SIZE 12
 
 static void netchan_trytransfermsg(netchan_t* state)
 {
@@ -25,6 +25,7 @@ void* netchan_recv(netchan_t* state, void* data, int datalen)
 {
     int32_t seq, ack;
     bool reliable, whichreliable;
+    int reliablelen;
 
     void *curpos;
 
@@ -67,9 +68,14 @@ void* netchan_recv(netchan_t* state, void* data, int datalen)
 
     if(reliable)
     {
-        // same toggle bit as last time = retransmit, drop payload
-        if(whichreliable == state->inreliable)
+        reliablelen = net_readu16(data, curpos, datalen);
+        curpos += 2;
+        if(netpacketfull || (uint8_t*) curpos + reliablelen > (uint8_t*) data + datalen)
             return NULL;
+
+        // same toggle bit as last time = retransmit, skip to the unreliable part
+        if(whichreliable == state->inreliable)
+            return curpos + reliablelen;
 
         state->gotnewreliable = true;
         state->inreliable = whichreliable;
@@ -111,7 +117,10 @@ bool netchan_send(netchan_t* state, int dc, const netbuf_t* unreliable)
     netbuf_writei16(&buf, 0);
 
     if(sendreliable)
+    {
+        netbuf_writeu16(&buf, state->reliablesize);
         netbuf_writedata(&buf, state->reliable, state->reliablesize);
+    }
 
     sentunreliable = false;
     if(unreliable && unreliable->len > 0 && MAX_PACKET - buf.len > unreliable->len)

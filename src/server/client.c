@@ -43,85 +43,71 @@ static void updategamestate(client_t* cl)
     memcpy(gs->leaderboard, leaderboard, sizeof(leaderboard));
 
     memcpy(&cl->playstates[index], &cl->player.info, sizeof(playerinfo_t));
+    cl->sentseqs[index] = cl->chan.outseq;
 }
 
-void allocgamestatesectors(void)
+static playerinfo_t dummyplay = {};
+static objinfo_t emptyobj = {};
+
+static gamestate_t *basegs[GAMESTATE_WINDOW + 1];
+static playerinfo_t *baseplay[GAMESTATE_WINDOW + 1];
+static int nbases;
+
+static void findbases(client_t* cl)
 {
-    int i, j, k;
+    int seq, start, index;
 
-    for(i=0; i<MAX_CLIENT; i++)
-        dummystate.leaderboard[i].edict = leaderboard[i].edict = -1;
+    nbases = 0;
 
-    free(dummystate.sectorinfos);
-    dummystate.sectorinfos = calloc(nsectors, sizeof(sectorinfo_t));
-    for(i=0; i<MAX_CLIENT; i++)
-        for(j=0; j<GAMESTATE_WINDOW; j++)
-        {
-            free(clients[i].gamestates[j].sectorinfos);
-            clients[i].gamestates[j].sectorinfos = calloc(nsectors, sizeof(sectorinfo_t));
-            for(k=0; k<MAX_CLIENT; k++)
-                clients[i].gamestates[j].leaderboard[k].edict = -1;
-        }
+    index = cl->chan.inack % GAMESTATE_WINDOW;
+    if(cl->chan.inack >= cl->firstdeltaseq && cl->sentseqs[index] == cl->chan.inack)
+    {
+        basegs[nbases] = &cl->gamestates[index];
+        baseplay[nbases] = &cl->playstates[index];
+    }
+    else
+    {
+        basegs[nbases] = &dummystate;
+        baseplay[nbases] = &dummyplay;
+    }
+    nbases++;
+
+    start = MAX(cl->chan.inack + 1, cl->firstdeltaseq);
+    start = MAX(start, cl->chan.outseq - GAMESTATE_WINDOW + 1);
+    for(seq=start; seq<=cl->chan.outseq; seq++)
+    {
+        index = seq % GAMESTATE_WINDOW;
+        if(cl->sentseqs[index] != seq)
+            continue;
+
+        basegs[nbases] = &cl->gamestates[index];
+        baseplay[nbases] = &cl->playstates[index];
+        nbases++;
+    }
 }
 
-static void addboarddeltas(int boardnum, client_t* cl, netbuf_t* buf)
+static int boardfields(const boardinfo_t* compare, const boardinfo_t* info)
 {
     int fieldflags;
-    bool firstsend;
-    gamestate_t *gs;
-    boardinfo_t *compare;
-    boardinfo_t info;
-
-    info.edict = leaderboard[boardnum].edict;
-    info.frags = leaderboard[boardnum].frags;
-    memcpy(info.name, leaderboard[boardnum].name, PLAYER_MAXNAME+1);
-
-    if(cl->chan.inack < cl->firstdeltaseq)
-        gs = &dummystate;
-    else
-        gs = &cl->gamestates[cl->chan.inack % GAMESTATE_WINDOW];
-
-    compare = &gs->leaderboard[boardnum];
 
     fieldflags = 0;
-    if(compare->edict != info.edict)
+    if(compare->edict != info->edict)
         fieldflags |= BFIELD_EDICT;
-    if(compare->frags != info.frags)
+    if(compare->frags != info->frags)
         fieldflags |= BFIELD_FRAGS;
-    if(strcmp(compare->name, info.name))
+    if(strcmp(compare->name, info->name))
         fieldflags |= BFIELD_NAME;
 
-    if(!fieldflags)
-        return;
-
-    netbuf_writeu16(buf, boardnum);
-    netbuf_writeu8(buf, fieldflags);
-    if(fieldflags & BFIELD_EDICT)
-        netbuf_writei16(buf, info.edict);
-    if(fieldflags & BFIELD_FRAGS)
-        netbuf_writeu16(buf, info.frags);
-    if(fieldflags & BFIELD_NAME)
-        netbuf_writedata(buf, info.name, sizeof(info.name));
+    return fieldflags;
 }
 
-static void addentdeltas(int edict, client_t* cl, netbuf_t* buf)
+static int entfields(const objinfo_t* compare, const objinfo_t* info)
 {
     bool spawned;
     int fieldflags;
-    gamestate_t *gs;
-    objinfo_t *compare, *info;
-
-    info = &mobjs[edict].info;
-
-    if(cl->chan.inack < cl->firstdeltaseq)
-        gs = &dummystate;
-    else
-        gs = &cl->gamestates[cl->chan.inack % GAMESTATE_WINDOW];
-
-    compare = &gs->mobjs[edict];
 
     if(!info->exists && !compare->exists)
-        return;
+        return 0;
 
     spawned = info->exists && !compare->exists;
 
@@ -154,6 +140,118 @@ static void addentdeltas(int edict, client_t* cl, netbuf_t* buf)
         fieldflags |= FIELD_FLAGS;
     if(info->exists && (spawned || compare->height != info->height))
         fieldflags |= FIELD_HEIGHT;
+
+    return fieldflags;
+}
+
+static int sectorfields(const sectorinfo_t* compare, const sectorinfo_t* info)
+{
+    int fieldflags;
+
+    fieldflags = 0;
+    if(compare->floorheight != info->floorheight)
+        fieldflags |= SFIELD_FLOOR;
+    if(compare->ceilheight != info->ceilheight)
+        fieldflags |= SFIELD_CEIL;
+
+    return fieldflags;
+}
+
+static int playfields(const playerinfo_t* compare, const playerinfo_t* info)
+{
+    int fields;
+
+    fields = 0;
+    if(compare->flags != info->flags)
+        fields |= PFIELD_FLAGS;
+    if(compare->armor != info->armor)
+        fields |= PFIELD_ARMOR;
+    if(compare->weapons != info->weapons)
+        fields |= PFIELD_WEAPONS;
+    if(compare->ammo[AMMO_BUL] != info->ammo[AMMO_BUL])
+        fields |= PFIELD_BULLETS;
+    if(compare->ammo[AMMO_SHEL] != info->ammo[AMMO_SHEL])
+        fields |= PFIELD_SHELLS;
+    if(compare->ammo[AMMO_ROCK] != info->ammo[AMMO_ROCK])
+        fields |= PFIELD_ROCKETS;
+    if(compare->ammo[AMMO_CELL] != info->ammo[AMMO_CELL])
+        fields |= PFIELD_CELLS;
+    if(compare->frags != info->frags)
+        fields |= PFIELD_FRAGS;
+    if(compare->weapon.cur != info->weapon.cur)
+        fields |= PFIELD_CURWPN;
+    if(compare->weapon.pend != info->weapon.pend)
+        fields |= PFIELD_PENDWPN;
+    if(compare->weapon.state != info->weapon.state)
+        fields |= PFIELD_WPNST;
+    if(compare->weapon.time != info->weapon.time)
+        fields |= PFIELD_WPNTIME;
+
+    return fields;
+}
+
+void allocgamestatesectors(void)
+{
+    int i, j, k;
+
+    for(i=0; i<MAX_CLIENT; i++)
+        dummystate.leaderboard[i].edict = leaderboard[i].edict = -1;
+
+    free(dummystate.sectorinfos);
+    dummystate.sectorinfos = calloc(nsectors, sizeof(sectorinfo_t));
+    for(i=0; i<MAX_CLIENT; i++)
+        for(j=0; j<GAMESTATE_WINDOW; j++)
+        {
+            free(clients[i].gamestates[j].sectorinfos);
+            clients[i].gamestates[j].sectorinfos = calloc(nsectors, sizeof(sectorinfo_t));
+            for(k=0; k<MAX_CLIENT; k++)
+                clients[i].gamestates[j].leaderboard[k].edict = -1;
+        }
+}
+
+static void addboarddeltas(int boardnum, client_t* cl, netbuf_t* buf)
+{
+    int i;
+    int fieldflags;
+    boardinfo_t info;
+
+    info.edict = leaderboard[boardnum].edict;
+    info.frags = leaderboard[boardnum].frags;
+    memcpy(info.name, leaderboard[boardnum].name, PLAYER_MAXNAME+1);
+
+    fieldflags = 0;
+    for(i=0; i<nbases; i++)
+        fieldflags |= boardfields(&basegs[i]->leaderboard[boardnum], &info);
+
+    if(!fieldflags)
+        return;
+
+    netbuf_writeu16(buf, boardnum);
+    netbuf_writeu8(buf, fieldflags);
+    if(fieldflags & BFIELD_EDICT)
+        netbuf_writei16(buf, info.edict);
+    if(fieldflags & BFIELD_FRAGS)
+        netbuf_writeu16(buf, info.frags);
+    if(fieldflags & BFIELD_NAME)
+        netbuf_writedata(buf, info.name, sizeof(info.name));
+}
+
+static void addentdeltas(int edict, client_t* cl, netbuf_t* buf)
+{
+    int i;
+    int fieldflags;
+    const objinfo_t *compare;
+    objinfo_t *info;
+
+    info = &mobjs[edict].info;
+
+    fieldflags = 0;
+    for(i=0; i<nbases; i++)
+    {
+        // slots past maxmobj weren't copied when the snapshot was saved
+        compare = edict <= basegs[i]->maxmobj ? &basegs[i]->mobjs[edict] : &emptyobj;
+        fieldflags |= entfields(compare, info);
+    }
 
     // ent is the exact same
     if(!fieldflags)
@@ -193,27 +291,16 @@ static void addentdeltas(int edict, client_t* cl, netbuf_t* buf)
 
 static void addsectordeltas(int sectornum, client_t* cl, netbuf_t* buf)
 {
+    int i;
     int fieldflags;
-    bool firstsend;
-    gamestate_t *gs;
-    sectorinfo_t *compare;
     sectorinfo_t info;
 
     info.floorheight = sectors[sectornum].floorheight;
     info.ceilheight = sectors[sectornum].ceilheight;
 
-    if(cl->chan.inack < cl->firstdeltaseq)
-        gs = &dummystate;
-    else
-        gs = &cl->gamestates[cl->chan.inack % GAMESTATE_WINDOW];
-
-    compare = &gs->sectorinfos[sectornum];
-
     fieldflags = 0;
-    if(compare->floorheight != info.floorheight)
-        fieldflags |= SFIELD_FLOOR;
-    if(compare->ceilheight != info.ceilheight)
-        fieldflags |= SFIELD_CEIL;
+    for(i=0; i<nbases; i++)
+        fieldflags |= sectorfields(&basegs[i]->sectorinfos[sectornum], &info);
 
     if(!fieldflags)
         return;
@@ -228,41 +315,16 @@ static void addsectordeltas(int sectornum, client_t* cl, netbuf_t* buf)
 
 static void addplaydeltas(client_t* cl, netbuf_t* buf)
 {
+    int i;
     int fields;
-    playerinfo_t *compare, *info;
+    playerinfo_t *info;
 
     info = &cl->player.info;
-    if(cl->chan.inack < cl->firstdeltaseq)
-        compare = &dummystate;
-    else
-        compare = &cl->playstates[cl->chan.inack % GAMESTATE_WINDOW];
-    
+
     fields = 0;
-    if(compare->flags != info->flags)
-        fields |= PFIELD_FLAGS;
-    if(compare->armor != info->armor)
-        fields |= PFIELD_ARMOR;
-    if(compare->weapons != info->weapons)
-        fields |= PFIELD_WEAPONS;
-    if(compare->ammo[AMMO_BUL] != info->ammo[AMMO_BUL])
-        fields |= PFIELD_BULLETS;
-    if(compare->ammo[AMMO_SHEL] != info->ammo[AMMO_SHEL])
-        fields |= PFIELD_SHELLS;
-    if(compare->ammo[AMMO_ROCK] != info->ammo[AMMO_ROCK])
-        fields |= PFIELD_ROCKETS;
-    if(compare->ammo[AMMO_CELL] != info->ammo[AMMO_CELL])
-        fields |= PFIELD_CELLS;
-    if(compare->frags != info->frags)
-        fields |= PFIELD_FRAGS;
-    if(compare->weapon.cur != info->weapon.cur)
-        fields |= PFIELD_CURWPN;
-    if(compare->weapon.pend != info->weapon.pend)
-        fields |= PFIELD_PENDWPN;
-    if(compare->weapon.state != info->weapon.state)
-        fields |= PFIELD_WPNST;
-    if(compare->weapon.time != info->weapon.time)
-        fields |= PFIELD_WPNTIME;
-    
+    for(i=0; i<nbases; i++)
+        fields |= playfields(baseplay[i], info);
+
     if(!fields)
         return;
 
@@ -300,6 +362,8 @@ static void buildunreliable(client_t* cl, netbuf_t* buf)
 
     if(cl->state == CLSTATE_CONNECTED)
     {
+        findbases(cl);
+
         netbuf_writeu8(buf, SVC_PHASETICS);
         netbuf_writei32(buf, roundtics);
 
@@ -422,25 +486,44 @@ void* recvuse(client_t* cl, void* buf, void* curpos, int len)
 
 void* recvinput(client_t* cl, void* buf, void* curpos, int len)
 {
+    int i, n;
+    int seq;
     playercmd_t cmd;
 
-    cmd.flags = net_readu8(buf, curpos++, len);
-    cmd.angle = net_readu32(buf, curpos, len);
-    curpos += 4;
-    cmd.switchwpn = net_readu8(buf, curpos++, len);
-    cmd.frametime = net_readfloat(buf, curpos, len);
-    curpos += 4;
-    
+    n = net_readu8(buf, curpos++, len);
     if(netpacketfull)
         return NULL;
-    
-    if(roundphase == PHASE_INTERMISSION)
-        return curpos;
 
-    cl->buttons = cmd.flags;
-    player_docmd(&cl->player, &cmd);
+    for(i=0; i<n; i++)
+    {
+        cmd.flags = net_readu8(buf, curpos++, len);
+        cmd.angle = net_readu32(buf, curpos, len);
+        curpos += 4;
+        cmd.switchwpn = net_readu8(buf, curpos++, len);
+        cmd.frametime = net_readfloat(buf, curpos, len);
+        curpos += 4;
 
-    cl->player.lastcmd = cmd;
+        if(netpacketfull)
+            return NULL;
+
+        // older commands are resent in case their packet was lost
+        seq = cl->chan.lastseen - (n - 1) + i;
+        if(seq <= cl->lastcmdseq)
+            continue;
+        cl->lastcmdseq = seq;
+
+        // empty commands the client stored while it wasn't sending input
+        if(cmd.frametime <= 0)
+            continue;
+
+        if(roundphase == PHASE_INTERMISSION)
+            continue;
+
+        cl->buttons = cmd.flags;
+        cl->player.lastcmd = cmd;
+        player_docmd(&cl->player, &cmd);
+        weapon_tickstate(&cl->player.info.weapon, cmd.frametime);
+    }
 
     return curpos;
 }
@@ -511,7 +594,7 @@ static void processhandshake(int dc, void* buf, int len)
     if(netpacketfull || !(seq & 0x80000000))
         return;
     
-    curpos += 6; // skip ack and qport
+    curpos += 8; // skip ack, qport and reliable length
 
     packid = net_readu8(buf, curpos++, len);
     if(netpacketfull || packid != CVS_HANDSHAKE)
@@ -564,6 +647,8 @@ static void processhandshake(int dc, void* buf, int len)
     clients[i].dc = dc;
     clients[i].lastrecv = (uint32_t)time(NULL);
     clients[i].firstdeltaseq = INT_MAX;
+    clients[i].lastcmdseq = 0;
+    memset(clients[i].sentseqs, 0, sizeof(clients[i].sentseqs));
     strcpy(clients[i].name, username);
     
     memset(&clients[i].chan, 0, sizeof(netchan_t));
