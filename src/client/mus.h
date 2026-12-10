@@ -3,8 +3,11 @@
 
 #include <stdint.h>
 
-void    mus_init(void);
-void    mus_start(int episode, int map);
-void    mus_mixbuf(int32_t *lbuf, int32_t *rbuf, int n);
+#include "wad.h"
+
+void mus_init(void);
+void mus_startlmp(lumpinfo_t* lump);
+void mus_start(int episode, int map);
+void mus_mixbuf(int32_t *lbuf, int32_t *rbuf, int n);
 
 #endif

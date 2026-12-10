@@ -1001,11 +1001,7 @@ void level_loadthings(lumpinfo_t* header)
     mobjmax = -1;
     for(i=0; i<nthings; i++)
     {
-        // TODO: player starts
-        if(mapthings[i].type <= 4)
-            continue;
-
-        if(mapthings[i].type == 11)
+        if(mapthings[i].type <= 4 || mapthings[i].type == 11)
         {
             if(numdmstarts >= MAX_DMSTART)
                 continue;

@@ -5,6 +5,9 @@
 
 #include "net.h"
 
+// seq + ack + qport
+#define HEADER_SIZE 10
+
 static void netchan_trytransfermsg(netchan_t* state)
 {
     if(!state->reliablesize && state->nmsg && state->msgsizes[0])
@@ -128,7 +131,7 @@ bool netchan_send(netchan_t* state, int dc, const netbuf_t* unreliable)
 
 bool netchan_queue(netchan_t* state, const netbuf_t* msg)
 {
-    if(state->nmsg && MAX_PACKET - state->msgsizes[state->nmsg-1] <= msg->len)
+    if(state->nmsg && state->msgsizes[state->nmsg-1] + msg->len <= MAX_PACKET - HEADER_SIZE)
     {
         memcpy(&state->msg[state->nmsg-1][state->msgsizes[state->nmsg-1]], msg->data, msg->len);
         state->msgsizes[state->nmsg-1] += msg->len;

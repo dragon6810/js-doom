@@ -40,43 +40,110 @@ Module.onRuntimeInitialized = function() {
     });
 })();
 
-globalThis.peerConnection = undefined;
-globalThis.dataChannel = undefined;
-globalThis.signalingSocket = undefined;
+const DC_ID = 1; // server is always dc 1 on the client
+const CONNECT_TIMEOUT_MS = 10000;
+
+// must match the reasons in net_connfailed
+const CONNFAIL_SIGNALING = 0;
+const CONNFAIL_WEBRTC = 1;
+const CONNFAIL_TIMEOUT = 2;
+
+// the current connection attempt: { ws, pc, dc, timeout, dcopen, closed }
+globalThis.gameConnection = null;
+
+// Closes everything belonging to the current connection. Safe to call more than once.
+globalThis.disconnectFromGame = function disconnectFromGame() {
+    const conn = gameConnection;
+    if (!conn)
+        return;
+
+    gameConnection = null;
+    conn.closed = true;
+    clearTimeout(conn.timeout);
+
+    if (Module._netDataChannels && Module._netDataChannels[DC_ID] === conn.dc)
+        delete Module._netDataChannels[DC_ID];
+
+    if (conn.dc) {
+        conn.dc.onopen = conn.dc.onmessage = conn.dc.onclose = null;
+        conn.dc.close();
+    }
+    if (conn.pc) {
+        conn.pc.onicecandidate = conn.pc.onconnectionstatechange = null;
+        conn.pc.close();
+    }
+    if (conn.ws) {
+        conn.ws.onopen = conn.ws.onmessage = conn.ws.onerror = conn.ws.onclose = null;
+        conn.ws.close();
+    }
+};
 
 // Call this from the console: connectToGame('localhost', 8080)
-globalThis.connectToGame = async function connectToGame(ip, port) {
-    signalingSocket = new WebSocket(`ws://${ip}:${port}`);
+globalThis.connectToGame = function connectToGame(ip, port) {
+    disconnectFromGame();
 
-    signalingSocket.onopen = async () => {
+    const conn = { ws: null, pc: null, dc: null, timeout: null, dcopen: false, closed: false };
+    gameConnection = conn;
+
+    // C tears the connection down via disconnectFromGame
+    const fail = (reason, err) => {
+        if (conn.closed)
+            return;
+        if (err)
+            console.error("connection failed:", err);
+        Module._net_connfailed(reason);
+    };
+
+    conn.timeout = setTimeout(() => {
+        if (!conn.dcopen)
+            fail(CONNFAIL_TIMEOUT);
+    }, CONNECT_TIMEOUT_MS);
+
+    try {
+        conn.ws = new WebSocket(`ws://${ip}:${port}`);
+    } catch (err) {
+        fail(CONNFAIL_SIGNALING, err);
+        return;
+    }
+
+    conn.ws.onerror = () => fail(CONNFAIL_SIGNALING);
+    conn.ws.onclose = () => {
+        if (!conn.dcopen)
+            fail(CONNFAIL_SIGNALING);
+    };
+
+    conn.ws.onopen = async () => {
         console.log("Connected to signaling server. Initiating WebRTC...");
-        
-        // 1. Create the WebRTC connection
-        peerConnection = new RTCPeerConnection({
+
+        conn.pc = new RTCPeerConnection({
             iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
         });
 
-        // 2. Handle ICE Candidates (finding network routes)
-        peerConnection.onicecandidate = (event) => {
-            if (event.candidate) {
-                signalingSocket.send(JSON.stringify({ type: 'candidate', candidate: event.candidate }));
-            }
+        conn.pc.onicecandidate = (event) => {
+            if (event.candidate)
+                conn.ws.send(JSON.stringify({ type: 'candidate', candidate: event.candidate }));
+        };
+        conn.pc.onconnectionstatechange = () => {
+            const state = conn.pc.connectionState;
+            if (state === 'failed' || state === 'closed')
+                fail(CONNFAIL_WEBRTC);
         };
 
-        // 3. Create the Unreliable Data Channel for Doom
-        dataChannel = peerConnection.createDataChannel("doom-channel", {
+        conn.dc = conn.pc.createDataChannel("doom-channel", {
             ordered: false,
             maxRetransmits: 0
         });
 
-        dataChannel.onopen = () => {
+        conn.dc.onopen = () => {
             console.log("WebRTC channel open");
-            const DC_ID = 1; // server is always dc 1 on the client
+            conn.dcopen = true;
+            clearTimeout(conn.timeout);
             if (!Module._netDataChannels) Module._netDataChannels = {};
-            Module._netDataChannels[DC_ID] = dataChannel;
+            Module._netDataChannels[DC_ID] = conn.dc;
             Module._net_set_dc(DC_ID);
         };
-        dataChannel.onmessage = (event) => {
+        conn.dc.onclose = () => fail(CONNFAIL_WEBRTC);
+        conn.dc.onmessage = (event) => {
             const bytes = new Uint8Array(event.data);
             const sp = stackSave();
             const ptr = stackAlloc(bytes.length);
@@ -85,19 +152,30 @@ globalThis.connectToGame = async function connectToGame(ip, port) {
             stackRestore(sp);
         };
 
-        // 4. Create and send the Offer
-        const offer = await peerConnection.createOffer();
-        await peerConnection.setLocalDescription(offer);
-        signalingSocket.send(JSON.stringify({ type: 'offer', sdp: peerConnection.localDescription }));
-    };
-
-    // 5. Handle incoming signaling messages from the C++ server
-    signalingSocket.onmessage = async (event) => {
-        const msg = JSON.parse(event.data);
-        if (msg.type === 'answer') {
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(msg.sdp));
-        } else if (msg.type === 'candidate') {
-            await peerConnection.addIceCandidate(new RTCIceCandidate(msg.candidate));
+        try {
+            const offer = await conn.pc.createOffer();
+            if (conn.closed)
+                return;
+            await conn.pc.setLocalDescription(offer);
+            if (conn.closed)
+                return;
+            conn.ws.send(JSON.stringify({ type: 'offer', sdp: conn.pc.localDescription }));
+        } catch (err) {
+            fail(CONNFAIL_WEBRTC, err);
         }
     };
-}
+
+    conn.ws.onmessage = async (event) => {
+        if (conn.closed || !conn.pc)
+            return;
+        try {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'answer')
+                await conn.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+            else if (msg.type === 'candidate')
+                await conn.pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+        } catch (err) {
+            fail(CONNFAIL_WEBRTC, err);
+        }
+    };
+};

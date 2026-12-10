@@ -6,11 +6,11 @@
 #include <stdio.h>
 
 #define HANDSHAKE_TIMEOUT_MS 5000.0
-#define RETRY_DELAY_MS       3000.0
 
 #include "client.h"
 #include "clsnd.h"
 #include "level.h"
+#include "mus.h"
 #include "net.h"
 #include "netchan.h"
 #include "packets.h"
@@ -23,11 +23,54 @@
 
 conn_t serverconn = {};
 float lastrecvtime = -1.0;
+char connection_log[CONNECTION_LOG_LEN] = {};
+bool connectionfailed = false;
+
+static void failconnection(const char* reason)
+{
+    strncpy(connection_log, reason, CONNECTION_LOG_LEN - 1);
+    connectionfailed = true;
+    serverconn.state = CLSTATE_DC;
+
+    EM_ASM({disconnectFromGame();});
+    net_reset();
+}
+
+// called from js, reasons match CONNFAIL_* in pre.js
+EMSCRIPTEN_KEEPALIVE
+void net_connfailed(int reason)
+{
+    if(serverconn.state == CLSTATE_CONNECTED || connectionfailed)
+        return;
+
+    switch(reason)
+    {
+    case 0:
+        failconnection("could not reach signaling server.");
+        break;
+    case 1:
+        failconnection("could not connect to server.");
+        break;
+    default:
+        failconnection("connection timed out.");
+        break;
+    }
+}
+
+void beginconnection(void)
+{
+    strcpy(connection_log, "connecting...");
+    connectionfailed = false;
+    serverconn.state = CLSTATE_DC;
+    net_reset();
+}
 
 static void connect(void)
 {
     netbuf_t buf;
     char username[PLAYER_MAXNAME+1];
+
+    strcpy(connection_log, "sending handshake...");
 
     memset(&serverconn.chan, 0, sizeof(netchan_t));
     strncpy(username, player.name, PLAYER_MAXNAME);
@@ -65,7 +108,7 @@ static void* recvsetplayedict(void* buf, void* curpos, int len)
     
     serverconn.edict = edict;
     player.mobj = &mobjs[edict];
-    level_unplacemobj(player.mobj);
+    // level_unplacemobj(player.mobj);
     player_initinfo(&player.info);
 
     memset(player.mobj, 0, sizeof(object_t));
@@ -445,6 +488,8 @@ static void* recvshake(void* buf, void* curpos, int len)
     int nwads;
     char wadname[13];
 
+    strcpy(connection_log, "handshake recieved...");
+
     serverconn.clientid = net_readi32(buf, curpos, len);
     curpos += 4;
     if(netpacketfull)
@@ -517,10 +562,8 @@ static void recvpacket(void *buf, int len)
                 return;
             break;
         case SVC_SERVERFULL:
-            printf("[net] server full\n");
-            serverconn.state = CLSTATE_DC;
-            serverconn.nextattempt = emscripten_get_now() + RETRY_DELAY_MS;
-            break;
+            failconnection("server is full.");
+            return;
         case SVC_CHANGELEVEL:
             if(!(curpos = recvclev(buf, curpos, len)))
                 return;
@@ -544,7 +587,11 @@ static void recvpacket(void *buf, int len)
         case SVC_PICKUP:
             player.pickupcnt += 6;
             break;
+        case SVC_NAMETAKEN:
+            failconnection("name is taken.");
+            return;
         case SVC_FINISHROUND:
+            mus_startlmp(wad_findlump("D_INTER", true));
             level_unload();
             roundphase = PHASE_INTERMISSION;
             break;
@@ -602,7 +649,7 @@ void sendtoserver(void)
     double now;
     netbuf_t buf;
 
-    if(!net_connected())
+    if(connectionfailed || !net_connected())
     {
         serverconn.state = CLSTATE_DC;
         return;
@@ -612,8 +659,6 @@ void sendtoserver(void)
 
     if(serverconn.state == CLSTATE_DC)
     {
-        if(now < serverconn.nextattempt)
-            return;
         connect();
         serverconn.shaketimer = now;
         serverconn.state = CLSTATE_SHAKING;
@@ -622,9 +667,7 @@ void sendtoserver(void)
     if(serverconn.state == CLSTATE_SHAKING &&
        now - serverconn.shaketimer > HANDSHAKE_TIMEOUT_MS)
     {
-        printf("[net] handshake timed out, retrying...\n");
-        serverconn.state = CLSTATE_DC;
-        serverconn.nextattempt = now + RETRY_DELAY_MS;
+        failconnection("handshake timed out.");
         return;
     }
 

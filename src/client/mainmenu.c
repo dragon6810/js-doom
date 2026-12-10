@@ -6,6 +6,7 @@
 #include <emscripten.h>
 
 #include "client.h"
+#include "connection.h"
 #include "draw.h"
 #include "menu.h"
 #include "rand.h"
@@ -15,26 +16,34 @@ void mainmenu_mainconncallback(void);
 void mainmenu_connconncallback(void);
 
 lumpinfo_t *backgroundlump = NULL;
-menuel_t mainmenuels[] = 
+static menuel_t mainmenuels[] = 
 {
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = mainmenu_mainconncallback },
     { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = NULL },
 };
-menu_t mainmenu = { 2, &mainmenuels, 0 };
+static menu_t mainmenu = { 2, &mainmenuels, 0 };
 
 static char connaddr[22] = "localhost";
-menuel_t connmenuels[] = 
+static menuel_t connmenuels[] = 
 {
     { .x = 160, .y = 80, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = PLAYER_MAXNAME, .textbox.text = player.name },
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = 21, .textbox.text = connaddr },
     { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = mainmenu_connconncallback },
 };
-menu_t connmenu = { 3, &connmenuels, 0 };
+static menu_t connmenu = { 3, &connmenuels, 0 };
+
+static menuel_t connectingels[] = 
+{
+    { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_TEXT, .text.text = connection_log, .text.width = 240 },
+};
+static menu_t connecting = { 1, &connectingels, 0 };
 
 static menu_t *curmenu = &mainmenu;
 
 void mainmenu_doconnect(const char* host, int port)
 {
+    beginconnection();
+    curmenu = &connecting;
     EM_ASM({connectToGame(UTF8ToString($0), $1);}, host, port);
 }
 
@@ -42,8 +51,8 @@ void mainmenu_connconncallback(void)
 {
     char *str, *colon;
     int port;
-    char addr[16];
-    char portstr[6];
+    char addr[16] = {};
+    char portstr[6] = {};
 
     str = connmenu.els[1].textbox.text;
 
@@ -100,6 +109,9 @@ void mainmenu_draw(float time, bool select, bool press, bool left, bool right, b
 
     menu_input(curmenu, time, select, press, left, right, backspace);
     menu_draw(curmenu, time);
+
+    if(curmenu == &connecting && connectionfailed && press)
+        curmenu = &connmenu;
 }
 
 void mainmenu_init(void)

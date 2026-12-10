@@ -72,6 +72,12 @@ void net_init(void)
     printf("[net] client net ready (call connectToGame() from JS to connect)\n");
 }
 
+void net_reset(void)
+{
+    queue_head = queue_tail = queue_count = 0;
+    server_dc = 0;
+}
+
 int net_send(int dc, const void *data, int size)
 {
     return js_net_send(dc, data, size);

@@ -496,6 +496,7 @@ static void recvpacket(client_t* cl, void* buf, int len)
 static void processhandshake(int dc, void* buf, int len)
 {
     int i, j;
+    int freeslot;
 
     void *curpos;
     int32_t seq;
@@ -522,14 +523,19 @@ static void processhandshake(int dc, void* buf, int len)
     for(i=0; i<PLAYER_MAXNAME+1; i++)
         if(!username[i])
             break;
-    if(i == PLAYER_MAXNAME && username[i])
+    if(i > PLAYER_MAXNAME)
         return;
 
+    freeslot = MAX_CLIENT;
     for(i=0; i<MAX_CLIENT; i++)
     {
         if(clients[i].state == CLSTATE_DC)
-            break;
-        if(!strcmp(clients[i].player.name, username))
+        {
+            if(freeslot == MAX_CLIENT)
+                freeslot = i;
+            continue;
+        }
+        if(!strcmp(clients[i].name, username))
         {
             netbuf_init(&reply);
             netbuf_writei32(&reply, 1);
@@ -541,7 +547,7 @@ static void processhandshake(int dc, void* buf, int len)
             return;
         }
     }
-    if(i >= MAX_CLIENT)
+    if(freeslot >= MAX_CLIENT)
     {
         netbuf_init(&reply);
         netbuf_writei32(&reply, 1);
@@ -552,6 +558,7 @@ static void processhandshake(int dc, void* buf, int len)
         netbuf_free(&reply);
         return;
     }
+    i = freeslot;
 
     clients[i].state = CLSTATE_SHAKING;
     clients[i].dc = dc;

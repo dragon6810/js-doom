@@ -76,4 +76,7 @@ int net_connected(void);
 // Returns the data channel id for the server (client only).
 int net_server_dc(void);
 
+// Drops queued packets and forgets the server data channel (client only).
+void net_reset(void);
+
 #endif // NET_H

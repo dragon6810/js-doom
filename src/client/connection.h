@@ -1,10 +1,13 @@
 #ifndef _CONNECTION_H
 #define _CONNECTION_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "netchan.h"
 #include "packets.h"
+
+#define CONNECTION_LOG_LEN 64
 
 typedef enum
 {
@@ -20,12 +23,15 @@ typedef struct
     int32_t clientid;
     int32_t edict;
     double shaketimer;
-    double nextattempt;
 } conn_t;
 
 extern conn_t serverconn;
 extern float lastrecvtime;
+extern char connection_log[CONNECTION_LOG_LEN];
+extern bool connectionfailed;
 
+// resets connection state, call before connectToGame
+void beginconnection(void);
 void recvfromserver(float clocktime);
 void sendtoserver(void);
 

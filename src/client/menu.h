@@ -14,6 +14,7 @@ typedef enum
 {
     MENUEL_BUTTON,
     MENUEL_TEXTBOX,
+    MENUEL_TEXT,
 
     NUM_MENUEL
 } menuel_e;
@@ -35,6 +36,12 @@ typedef struct
 
 typedef struct
 {
+    char *text;
+    int width; // wrapping
+} menuel_text_t;
+
+typedef struct
+{
     int x;
     int y; // centered
 
@@ -45,6 +52,7 @@ typedef struct
     {
         menuel_button_t button;
         menuel_textbox_t textbox;
+        menuel_text_t text;
     };
 } menuel_t;
 

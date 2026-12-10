@@ -322,19 +322,21 @@ void mus_init(void)
         oplchans[i].active = 0;
 }
 
-void mus_start(int episode, int map)
+void mus_startlmp(lumpinfo_t* lump)
 {
-    char        name[9];
-    lumpinfo_t *lump;
-    int         i;
-    uint16_t    scorestart;
+    int i;
 
-    if(!genmidi_ok) return;
+    uint16_t scorestart;
+
+    if(!lump || !genmidi_ok)
+        return;
+
+    wad_cache(lump);
 
     SDL_LockAudioDevice(audiodev);
 
     free(mus_buf);
-    mus_buf    = NULL;
+    mus_buf = NULL;
     mus_active = 0;
 
     for(i = 0; i < OPL_VOICES; i++)
@@ -342,15 +344,6 @@ void mus_start(int episode, int map)
         wreg(0xB0 + i, 0);
         oplchans[i].active = 0;
         oplchans[i].b0     = 0;
-    }
-
-    snprintf(name, sizeof(name), "D_E%dM%d", episode, map);
-    lump = wad_findlump(name, true);
-    if(!lump)
-    {
-        printf("[mus] lump %s not found\n", name);
-        SDL_UnlockAudioDevice(audiodev);
-        return;
     }
 
     mus_buf = malloc(lump->size);
@@ -366,30 +359,45 @@ void mus_start(int episode, int map)
 
     if(mus_bufsize < 8 || memcmp(mus_buf, "MUS\x1a", 4) != 0)
     {
-        printf("[mus] bad MUS header for %s\n", name);
+        printf("[mus] bad MUS header for %s\n", lump->name);
         free(mus_buf);
         mus_buf = NULL;
         SDL_UnlockAudioDevice(audiodev);
         return;
     }
 
-    scorestart    = *(uint16_t*)(mus_buf + 6);
+    scorestart = *(uint16_t*)(mus_buf + 6);
     mus_scorestart = scorestart;
-    mus_pos        = scorestart;
-    mus_delay      = 0;
-    mus_samp       = 0;
+    mus_pos = scorestart;
+    mus_delay = 0;
+    mus_samp = 0;
 
     for(i = 0; i < MUS_NCHANS; i++)
     {
         mchans[i].instrument = 0;
-        mchans[i].volume     = 100;
+        mchans[i].volume = 100;
     }
 
     mus_active = 1;
     mus_process_events();
 
     SDL_UnlockAudioDevice(audiodev);
-    printf("[mus] playing %s\n", name);
+}
+
+void mus_start(int episode, int map)
+{
+    char        name[9];
+    lumpinfo_t *lump;
+
+    snprintf(name, sizeof(name), "D_E%dM%d", episode, map);
+    lump = wad_findlump(name, true);
+    if(!lump)
+    {
+        printf("[mus] lump %s not found\n", name);
+        return;
+    }
+
+    mus_startlmp(lump);
 }
 
 void mus_mixbuf(int32_t *lbuf, int32_t *rbuf, int n)

@@ -9,6 +9,7 @@
 
 #define NSKULLFRAMES 2
 #define TEXTHEIGHT 7
+#define LINEHEIGHT (TEXTHEIGHT + 2)
 
 lumpinfo_t *skullframes[NSKULLFRAMES] = {};
 lumpinfo_t *textlumps[256] = {};
@@ -38,38 +39,85 @@ void menu_init(void)
     textboxbg[2] = wad_findlump("M_LSRGHT", true);
 }
 
+static int menu_getcharwidth(char c)
+{
+trychar:
+    if(!textlumps[c])
+    {
+        if(c >= 'a' && c <= 'z')
+        {
+            c = toupper(c);
+            goto trychar;
+        }
+        if(c == ' ')
+            return 8;
+        return 0;
+    }
+
+    wad_cache(textlumps[c]);
+    return ((pic_t*)textlumps[c]->cache)->w;
+}
+
 int menu_gettextwidth(const char* text)
 {
     const char *c;
-    
+
     int w;
-    char curc;
 
     if(!text)
         return 0;
 
     for(c=text, w=0; *c; c++)
-    {
-        curc = *c;
-
-        trychar:
-        if(!textlumps[curc])
-        {
-            if(curc >= 'a' && curc <= 'z')
-            {
-                curc = toupper(curc);
-                goto trychar;
-            }
-            if(curc == ' ')
-                w += 8;
-            continue;
-        }
-
-        wad_cache(textlumps[curc]);
-        w += ((pic_t*)textlumps[curc]->cache)->w;
-    }
+        w += menu_getcharwidth(*c);
 
     return w;
+}
+
+static int menu_nextline(const char* text, int width, int* linew)
+{
+    const char *c, *brk;
+
+    int w, brkw;
+
+    brk = NULL;
+    brkw = 0;
+    for(c=text, w=0; *c && *c != '\n'; c++)
+    {
+        if(*c == ' ')
+        {
+            brk = c;
+            brkw = w;
+        }
+
+        w += menu_getcharwidth(*c);
+        if(width > 0 && w > width && brk)
+        {
+            *linew = brkw;
+            return brk - text;
+        }
+    }
+
+    *linew = w;
+    return c - text;
+}
+
+static int menu_gettextlines(menuel_text_t* text)
+{
+    const char *c;
+
+    int n, w;
+
+    if(!text->text)
+        return 0;
+
+    for(c=text->text, n=0; *c; n++)
+    {
+        c += menu_nextline(c, text->width, &w);
+        if(*c == ' ' || *c == '\n')
+            c++;
+    }
+
+    return n;
 }
 
 static int menu_getbtnheight(menuel_button_t* btn)
@@ -102,6 +150,8 @@ static int menu_getelheight(menuel_t* menuel)
         return menu_getbtnheight(&menuel->button);
     case MENUEL_TEXTBOX:
         return 14;
+    case MENUEL_TEXT:
+        return menu_gettextlines(&menuel->text) * LINEHEIGHT;
     default:
         return 0;
     }
@@ -119,6 +169,9 @@ static int menu_getelleft(menuel_t* menuel)
     case MENUEL_TEXTBOX:
         w = 8 * menuel->textbox.max;
         break;
+    case MENUEL_TEXT:
+        w = menuel->text.width;
+        break;
     default:
         w = 0;
         break;
@@ -135,16 +188,13 @@ static int menu_getelleft(menuel_t* menuel)
     }
 }
 
-void menu_drawtext(int x, int y, const char* text, bool monospace)
+static void menu_drawtextn(int x, int y, const char* text, int len, bool monospace)
 {
     const char *c;
 
     char curc;
 
-    if(!text)
-        return;
-
-    for(c=text; *c; c++)
+    for(c=text; c<text+len; c++)
     {
         curc = *c;
     trychar:
@@ -165,6 +215,48 @@ void menu_drawtext(int x, int y, const char* text, bool monospace)
             x += 8;
         else
             x += ((pic_t*)textlumps[curc]->cache)->w;
+    }
+}
+
+void menu_drawtext(int x, int y, const char* text, bool monospace)
+{
+    if(!text)
+        return;
+
+    menu_drawtextn(x, y, text, strlen(text), monospace);
+}
+
+static void menu_drawwrapped(menuel_t* el, int top)
+{
+    const char *c;
+
+    int len, w, x;
+
+    if(!el->text.text)
+        return;
+
+    for(c=el->text.text; *c; top+=LINEHEIGHT)
+    {
+        len = menu_nextline(c, el->text.width, &w);
+
+        switch(el->xalign)
+        {
+        case ALIGN_CENTER:
+            x = el->x - w / 2;
+            break;
+        case ALIGN_RIGHT:
+            x = el->x - w;
+            break;
+        default:
+            x = el->x;
+            break;
+        }
+
+        menu_drawtextn(x, top, c, len, false);
+
+        c += len;
+        if(*c == ' ' || *c == '\n')
+            c++;
     }
 }
 
@@ -224,6 +316,9 @@ static void menu_drawel(menu_t* menu, float time, menuel_t* el)
         if(menu->selection == el - menu->els /* && ~((int) ((time - menu->timeofselection) * 2)) & 1*/)
             menu_drawcursor(left + 1 + el->textbox.cursor * 8, top + 4, el->textbox.cursor < el->textbox.max ? 8 : 1, 7);
         break;
+    case MENUEL_TEXT:
+        menu_drawwrapped(el, top);
+        break;
     default:
         break;
     }
@@ -261,38 +356,34 @@ void menu_draw(menu_t* menu, float time)
 
 static void menu_textboxinput(menuel_t* el, bool left, bool right, bool backspace)
 {
-    char *newstr;
+    char *text;
+    int len;
+
+    text = el->textbox.text;
 
     if(left)
         el->textbox.cursor--;
     if(right)
         el->textbox.cursor++;
 
+    len = strlen(text);
     if(el->textbox.cursor < 0)
         el->textbox.cursor = 0;
-    if(el->textbox.cursor > strlen(el->textbox.text))
-        el->textbox.cursor = strlen(el->textbox.text);
+    if(el->textbox.cursor > len)
+        el->textbox.cursor = len;
 
     if(backspace && el->textbox.cursor)
     {
-        newstr = malloc(strlen(el->textbox.text));
-        memcpy(newstr, el->textbox.text, el->textbox.cursor - 1);
-        memcpy(newstr + el->textbox.cursor - 1, el->textbox.text + el->textbox.cursor, strlen(el->textbox.text) - (el->textbox.cursor));
-        newstr[strlen(el->textbox.text) - 1] = 0;
-        memcpy(el->textbox.text, newstr, strlen(newstr) + 1);
-        free(newstr);
+        memmove(text + el->textbox.cursor - 1, text + el->textbox.cursor, len - el->textbox.cursor + 1);
         el->textbox.cursor--;
+        len--;
     }
 
-    if(textinputchar && strlen(el->textbox.text) < el->textbox.max)
+    // text holds max + 1 chars
+    if(textinputchar && len < el->textbox.max)
     {
-        newstr = malloc(strlen(el->textbox.text + 1));
-        memcpy(newstr, el->textbox.text, el->textbox.cursor);
-        newstr[el->textbox.cursor] = textinputchar;
-        memcpy(newstr + el->textbox.cursor + 1, el->textbox.text + el->textbox.cursor, strlen(el->textbox.text) - el->textbox.cursor);
-        newstr[strlen(el->textbox.text) + 1] = 0;
-        memcpy(el->textbox.text, newstr, strlen(newstr) + 1);
-        free(newstr);
+        memmove(text + el->textbox.cursor + 1, text + el->textbox.cursor, len - el->textbox.cursor + 1);
+        text[el->textbox.cursor] = textinputchar;
         el->textbox.cursor++;
     }
 }

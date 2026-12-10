@@ -17,6 +17,7 @@
 #include "level.h"
 #include "mainmenu.h"
 #include "menu.h"
+#include "mus.h"
 #include "net.h"
 #include "player.h"
 #include "predict.h"
@@ -299,6 +300,9 @@ int main()
     mainmenu_findlumps();
     menu_init();
     intermission_init();
+
+    mus_init();
+    mus_startlmp(wad_findlump("D_INTRO", true));
 
     stbar_makethink();
 

@@ -29,7 +29,7 @@
 
 #define BLOCK_SIZE 128
 
-#define MAX_DMSTART 10
+#define MAX_DMSTART 16
 
 typedef struct object_s object_t;
 typedef struct sector_s sector_t;
