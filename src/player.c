@@ -333,6 +333,7 @@ void player_pickupcol(object_t* obj)
         return;
     }
 
+    respawner_queue(obj);
     level_removemobj(obj);
     curplayer->pickupcnt += 6;
     snd_queueedict(sound, curplayer->mobj - mobjs);

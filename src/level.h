@@ -244,6 +244,7 @@ bool level_mobjstuckinsector(sector_t* sector);
 void level_trigger(object_t* user, int sectag, int special);
 void level_addmobjthinker(object_t* obj);
 void level_removemobj(object_t* obj);
+void respawner_queue(object_t* obj);
 void level_load(int episode, int map);
 void level_unload(void);
 

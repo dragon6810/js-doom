@@ -6,6 +6,7 @@
 #include "netchan.h"
 #include "packets.h"
 #include "rand.h"
+#include "respawner.h"
 #include "server.h"
 
 roundphase_e roundphase = -1;
@@ -20,6 +21,7 @@ void server_clev(int ep, int map)
     level_load(ep, map);
     allocgamestatesectors();
     server_filldummygs();
+    respawner_clear();
 
     for(i=0; i<MAX_CLIENT; i++)
     {

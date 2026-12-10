@@ -3,7 +3,7 @@
 
 #include "level.h"
 
-#define ROUND_LEN (1*60*TICRATE)
+#define ROUND_LEN (5*60*TICRATE)
 #define INTERMISSION_LEN (10*TICRATE)
 
 typedef enum
