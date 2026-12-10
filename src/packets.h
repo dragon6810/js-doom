@@ -77,6 +77,7 @@ typedef enum
     SVC_PICKUP, // (use purely for sound and fade, doesn't say what you got)
     SVC_FINISHROUND, // switch to intermission screen until CHANGELEVEL packet
     SVC_PHASETICS, // int32_t phasetics
+    SVC_SETANGLE, // uint32_t (angle_t) angle
 } packet_e;
 
 typedef struct

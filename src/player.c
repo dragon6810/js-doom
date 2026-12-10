@@ -201,7 +201,7 @@ bool player_walkovercol(float x1, float y1, float x2, float y2, linedef_t* line,
     if(!line->special || !line->tag)
         return false;
 
-    level_trigger(curplayer->mobj, line->tag, line->special);
+    level_trigger(curplayer->mobj, line->tag, line->special, level_lineside(line, x1, y1));
 
     return false;
 }

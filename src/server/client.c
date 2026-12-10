@@ -451,6 +451,25 @@ void sendtoclients(void)
     }
 }
 
+void player_queuesetangle(player_t* player, angle_t angle)
+{
+    int i;
+
+    netbuf_t buf;
+
+    for(i=0; i<MAX_CLIENT; i++)
+        if(clients[i].state != CLSTATE_DC && &clients[i].player == player)
+            break;
+    if(i >= MAX_CLIENT)
+        return;
+
+    netbuf_init(&buf);
+    netbuf_writeu8(&buf, SVC_SETANGLE);
+    netbuf_writeu32(&buf, angle);
+    netchan_queue(&clients[i].chan, &buf);
+    netbuf_free(&buf);
+}
+
 void* recvrespawn(client_t* cl, void* buf, void* curpos, int len)
 {
     netbuf_t netbuf;

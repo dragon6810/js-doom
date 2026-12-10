@@ -190,27 +190,33 @@ void level_placemobj(object_t* mobj)
 {
     int bx, by;
 
-    mobj->ssector = level_getpointssector(mobj->info.x, mobj->info.y);
-    mobj->sprev = mobj->snext = NULL;
-
-    if(mobj->ssector)
+    if(~mobj->info.flags & MF_NOSECTOR)
     {
-        mobj->snext = mobj->ssector->sector->mobjs;
-        mobj->ssector->sector->mobjs = mobj;
-        if(mobj->snext)
-            mobj->snext->sprev = mobj;
+        mobj->ssector = level_getpointssector(mobj->info.x, mobj->info.y);
+        mobj->sprev = mobj->snext = NULL;
+
+        if(mobj->ssector)
+        {
+            mobj->snext = mobj->ssector->sector->mobjs;
+            mobj->ssector->sector->mobjs = mobj;
+            if(mobj->snext)
+                mobj->snext->sprev = mobj;
+        }
     }
 
-    bx = floorf((mobj->info.x - blockmap.xorg) / BLOCK_SIZE);
-    by = floorf((mobj->info.y - blockmap.yorg) / BLOCK_SIZE);
-    if(bx >= 0 && bx < blockmap.w && by >= 0 && by < blockmap.h)
+    if(~mobj->info.flags & MF_NOBLOCKMAP)
     {
-        mobj->blk = &blockmap.blks[by * blockmap.w + bx];
-        mobj->bprev = NULL;
-        mobj->bnext = mobj->blk->mobjs;
-        if(mobj->blk->mobjs)
-            mobj->blk->mobjs->bprev = mobj;
-        mobj->blk->mobjs = mobj;
+        bx = floorf((mobj->info.x - blockmap.xorg) / BLOCK_SIZE);
+        by = floorf((mobj->info.y - blockmap.yorg) / BLOCK_SIZE);
+        if(bx >= 0 && bx < blockmap.w && by >= 0 && by < blockmap.h)
+        {
+            mobj->blk = &blockmap.blks[by * blockmap.w + bx];
+            mobj->bprev = NULL;
+            mobj->bnext = mobj->blk->mobjs;
+            if(mobj->blk->mobjs)
+                mobj->blk->mobjs->bprev = mobj;
+            mobj->blk->mobjs = mobj;
+        }
     }
 }
 
@@ -914,7 +920,7 @@ void level_addmobjthinker(object_t* obj)
     addthinker(obj->thinker);
 }
 
-void level_trigger(object_t* user, int sectag, int special)
+void level_trigger(object_t* user, int sectag, int special, bool frombehind)
 {
     int i;
     sector_t *sec;
@@ -937,6 +943,9 @@ void level_trigger(object_t* user, int sectag, int special)
             break;
         case 88:
             special_plat(user, sec, special);
+            break;
+        case 97:
+            special_teleport(user, sec, special, frombehind);
             break;
         default:
             break;
@@ -1045,8 +1054,18 @@ void level_loadthings(lumpinfo_t* header)
         mobj->info.state = mobjinfo[mobj->info.type].spawnstate;
         mobj->info.health = mobjinfo[mobj->info.type].spawnhealth;
 
+        mobj->info.flags &= ~MF_NOSECTOR;
         level_placemobj(mobj);
+        if(mobj->info.type == MT_TELEPORTMAN && !mobj->ssector->sector->teleportdest)
+            mobj->ssector->sector->teleportdest = mobj;
         mobj->info.z = mobj->ssector->sector->floorheight;
+
+        if(mobjinfo[type].flags & MF_NOSECTOR)
+        {
+            mobj->info.flags |= MF_NOSECTOR;
+            level_unplacemobj(mobj);
+            level_placemobj(mobj);
+        }
 
         level_addmobjthinker(mobj);
     }

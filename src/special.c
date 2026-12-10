@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "player.h"
 #include "snd.h"
@@ -325,6 +326,73 @@ bool special_floorlower(object_t* user, sector_t* sec, int special)
     think->sector = sec;
 
     addthinker(think);
+
+    return true;
+}
+
+bool special_teleport(object_t* user, sector_t* sec, int special, bool frombehind)
+{
+    object_t *dest, *fog;
+
+    if(!(dest = sec->teleportdest) || frombehind)
+        return false;
+
+    snd_queuepos(sfx_telept, user->info.x, user->info.y);
+    snd_queuepos(sfx_telept, dest->info.x, dest->info.y);
+
+    fog = &mobjs[level_findnewedict()];
+    if(fog >= mobjs)
+    {
+        memset(fog, 0, sizeof(*fog));
+        fog->info.exists = true;
+        fog->info.type = MT_TFOG;
+        fog->info.x = user->info.x;
+        fog->info.y = user->info.y;
+        fog->info.z = user->info.z;
+        fog->info.angle = user->info.angle;
+        fog->info.flags = mobjinfo[MT_TFOG].flags;
+        fog->info.height = mobjinfo[MT_TFOG].height;
+        fog->info.state = mobjinfo[fog->info.type].spawnstate;
+        fog->info.health = mobjinfo[fog->info.type].spawnhealth;
+
+        level_placemobj(fog);
+        level_addmobjthinker(fog);
+    }
+
+    fog = &mobjs[level_findnewedict()];
+    if(fog >= mobjs)
+    {
+        memset(fog, 0, sizeof(*fog));
+        fog->info.exists = true;
+        fog->info.type = MT_TFOG;
+        fog->info.x = dest->info.x + 20 * ANGCOS(dest->info.angle);
+        fog->info.y = dest->info.y + 20 * ANGSIN(dest->info.angle);
+        fog->info.z = dest->info.z;
+        fog->info.angle = dest->info.angle;
+        fog->info.flags = mobjinfo[MT_TFOG].flags;
+        fog->info.height = mobjinfo[MT_TFOG].height;
+        fog->info.state = mobjinfo[fog->info.type].spawnstate;
+        fog->info.health = mobjinfo[fog->info.type].spawnhealth;
+
+        level_placemobj(fog);
+        level_addmobjthinker(fog);
+    }
+    
+    level_telefrag(dest->info.x, dest->info.y, mobjinfo[dest->info.type].radius, user);
+    user->info.x = dest->info.x;
+    user->info.y = dest->info.y;
+    user->info.z = dest->info.z;
+    user->info.xvel = user->info.yvel = user->info.zvel = 0;
+    user->info.angle = dest->info.angle;
+
+    if(user->player)
+        player_queuesetangle(user->player, dest->info.angle);
+
+    if(user->ssector)
+    {
+        level_unplacemobj(user);
+        level_placemobj(user);
+    }
 
     return true;
 }

@@ -69,5 +69,7 @@ float player_calcheadbob(object_t* playobj, float time);
 float player_getviewheight(object_t* playobj, float time, float frametime);
 int player_maxammo(player_t* player, ammo_e ammo);
 void player_use(player_t* player);
+// tells the player's client to face angle (server only, the client's version does nothing)
+void player_queuesetangle(player_t* player, angle_t angle);
 
 #endif

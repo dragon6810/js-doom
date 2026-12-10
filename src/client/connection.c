@@ -540,6 +540,22 @@ static void* recvshake(void* buf, void* curpos, int len)
     return curpos;
 }
 
+// inputs take their angle from the player mobj, so this is what the next input sends
+static void* recvsetangle(void* buf, void* curpos, int len)
+{
+    angle_t angle;
+
+    angle = net_readu32(buf, curpos, len);
+    curpos += 4;
+    if(netpacketfull)
+        return NULL;
+
+    if(player.mobj)
+        player.mobj->info.angle = angle;
+
+    return curpos;
+}
+
 static void recvpacket(void *buf, int len)
 {
     void *curpos;
@@ -598,6 +614,10 @@ static void recvpacket(void *buf, int len)
         case SVC_PHASETICS:
             roundtics = net_readi32(buf, curpos, len);
             curpos += 4;
+            break;
+        case SVC_SETANGLE:
+            if(!(curpos = recvsetangle(buf, curpos, len)))
+                return;
             break;
         default:
             fprintf(stderr, "bad packet id %d from server\n", packid);
