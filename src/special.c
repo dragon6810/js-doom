@@ -40,6 +40,18 @@ typedef struct
     sector_t* sector;
 } floorthink_t;
 
+// 35 tics
+#define BUTTONTIME 1.0
+
+typedef struct
+{
+    thinker_t thinker;
+    float timer;
+    linedef_t *line;
+    texture_t **slot; // the front side texture to put back
+    texture_t *tex;
+} buttonthink_t;
+
 static void sectorsound(sector_t *sec, sound_e sfxid)
 {
     linedef_t *line;
@@ -208,6 +220,8 @@ bool special_doorsec(object_t* user, sector_t* sec, int special)
     case 32:
     case 33:
     case 34:
+    case 61:
+    case 103:
         stayopen = true;
         break;
     default:
@@ -266,14 +280,149 @@ bool special_doorsec(object_t* user, sector_t* sec, int special)
     return true;
 }
 
+static void linesound(linedef_t* line, sound_e sfxid)
+{
+    float x, y;
+
+    x = (line->v1->x + line->v2->x) * 0.5f;
+    y = (line->v1->y + line->v2->y) * 0.5f;
+
+    snd_queuepos(sfxid, x, y);
+}
+
+bool buttonthink(buttonthink_t* thinker, float ft, float progtime)
+{
+    thinker->timer -= ft;
+    if(thinker->timer > 0)
+        return false;
+
+    *thinker->slot = thinker->tex;
+    linesound(thinker->line, sfx_swtchn);
+
+    return true;
+}
+
+void special_unload(void)
+{
+    thinker_t *thinker, *next;
+
+    for(thinker=thinkers; thinker; thinker=next)
+    {
+        next = thinker->next;
+        if(thinker->func == (thinkfunc_t) buttonthink)
+            freethinker(thinker);
+    }
+}
+
+static buttonthink_t* special_findbutton(linedef_t* line)
+{
+    thinker_t *thinker;
+
+    for(thinker=thinkers; thinker; thinker=thinker->next)
+        if(thinker->func == (thinkfunc_t) buttonthink && ((buttonthink_t*) thinker)->line == line)
+            return (buttonthink_t*) thinker;
+
+    return NULL;
+}
+
+// SW1xxx <-> SW2xxx, NULL if tex isn't a switch
+static texture_t* special_otherswitch(texture_t* tex)
+{
+    char name[9];
+
+    if(!tex || strncasecmp(tex->name, "SW", 2) || (tex->name[2] != '1' && tex->name[2] != '2'))
+        return NULL;
+
+    strcpy(name, tex->name);
+    name[2] = name[2] == '1' ? '2' : '1';
+
+    return tex_find(name);
+}
+
+// call once the line's action has started
+static void special_switchtex(linedef_t* line, bool switchback)
+{
+    int i;
+
+    texture_t **slots[3];
+    texture_t *other;
+    buttonthink_t *think;
+    sound_e sound;
+
+    sound = line->special == 11 ? sfx_swtchx : sfx_swtchn;
+    if(!switchback)
+        line->special = 0;
+
+    // pressed again before it switched back: keep it on for longer
+    if((think = special_findbutton(line)))
+    {
+        think->timer = BUTTONTIME;
+        linesound(line, sound);
+        return;
+    }
+
+    if(!line->front)
+        return;
+
+    slots[0] = &line->front->upper;
+    slots[1] = &line->front->mid;
+    slots[2] = &line->front->lower;
+    for(i=0; i<3; i++)
+        if((other = special_otherswitch(*slots[i])))
+            break;
+    if(i >= 3)
+        return;
+
+    if(switchback)
+    {
+        think = calloc(1, sizeof(buttonthink_t));
+        think->thinker.func = (thinkfunc_t) buttonthink;
+        think->timer = BUTTONTIME;
+        think->line = line;
+        think->slot = slots[i];
+        think->tex = *slots[i];
+        addthinker(think);
+    }
+
+    *slots[i] = other;
+    linesound(line, sound);
+}
+
 bool special_door(object_t* user, linedef_t* line, int special)
 {
+    int i;
+
     sector_t *sec;
+    bool any, switchback;
 
-    assert(line->front && line->front->sector && line->back && line->back->sector && "door special on one-sided line");
+    switch(special)
+    {
+    case 29:
+    case 103:
+        switchback = false;
+        break;
+    case 42:
+    case 61:
+    case 63:
+        switchback = true;
+        break;
+    default:
+        assert(line->front && line->front->sector && line->back && line->back->sector && "door special on one-sided line");
+        return special_doorsec(user, line->back->sector, special);
+    }
 
-    sec = line->back->sector;
-    return special_doorsec(user, sec, special);
+    any = false;
+    for(i=0, sec=sectors; i<nsectors; i++, sec++)
+    {
+        if(sec->tag != line->tag)
+            continue;
+        any = special_doorsec(user, sec, special) || any;
+    }
+    
+    if(any)
+        special_switchtex(line, switchback);
+
+    return any;
 }
 
 bool special_plat(object_t* user, sector_t* sec, int special)

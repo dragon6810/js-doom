@@ -40,6 +40,12 @@ static void updategamestate(client_t* cl)
         gs->sectorinfos[i].floorheight = sectors[i].floorheight;
         gs->sectorinfos[i].ceilheight = sectors[i].ceilheight;
     }
+    for(i=0; i<nsidedefs; i++)
+    {
+        gs->sideinfos[i].upper = sidedefs[i].upper ? sidedefs[i].upper - textures : -1;
+        gs->sideinfos[i].mid = sidedefs[i].mid ? sidedefs[i].mid - textures : -1;
+        gs->sideinfos[i].lower = sidedefs[i].lower ? sidedefs[i].lower - textures : -1;
+    }
     memcpy(gs->leaderboard, leaderboard, sizeof(leaderboard));
 
     memcpy(&cl->playstates[index], &cl->player.info, sizeof(playerinfo_t));
@@ -157,6 +163,21 @@ static int sectorfields(const sectorinfo_t* compare, const sectorinfo_t* info)
     return fieldflags;
 }
 
+static int sidefields(const sideinfo_t* compare, const sideinfo_t* info)
+{
+    int fieldflags;
+
+    fieldflags = 0;
+    if(compare->upper != info->upper)
+        fieldflags |= LFIELD_UPPER;
+    if(compare->mid != info->mid)
+        fieldflags |= LFIELD_MID;
+    if(compare->lower != info->lower)
+        fieldflags |= LFIELD_LOWER;
+
+    return fieldflags;
+}
+
 static int playfields(const playerinfo_t* compare, const playerinfo_t* info)
 {
     int fields;
@@ -206,6 +227,20 @@ void allocgamestatesectors(void)
             clients[i].gamestates[j].sectorinfos = calloc(nsectors, sizeof(sectorinfo_t));
             for(k=0; k<MAX_CLIENT; k++)
                 clients[i].gamestates[j].leaderboard[k].edict = -1;
+        }
+}
+
+void allocgamestatesides(void)
+{
+    int i, j, k;
+
+    free(dummystate.sideinfos);
+    dummystate.sideinfos = calloc(nsidedefs, sizeof(sideinfo_t));
+    for(i=0; i<MAX_CLIENT; i++)
+        for(j=0; j<GAMESTATE_WINDOW; j++)
+        {
+            free(clients[i].gamestates[j].sideinfos);
+            clients[i].gamestates[j].sideinfos = calloc(nsidedefs, sizeof(sideinfo_t));
         }
 }
 
@@ -313,6 +348,33 @@ static void addsectordeltas(int sectornum, client_t* cl, netbuf_t* buf)
         netbuf_writefloat(buf, info.ceilheight);
 }
 
+static void addsidedeltas(int sidenum, client_t* cl, netbuf_t* buf)
+{
+    int i;
+    int fieldflags;
+    sideinfo_t info;
+
+    info.upper = sidedefs[sidenum].upper ? sidedefs[sidenum].upper - textures : -1;
+    info.mid = sidedefs[sidenum].mid ? sidedefs[sidenum].mid - textures : -1;
+    info.lower = sidedefs[sidenum].lower ? sidedefs[sidenum].lower - textures : -1;
+
+    fieldflags = 0;
+    for(i=0; i<nbases; i++)
+        fieldflags |= sidefields(&basegs[i]->sideinfos[sidenum], &info);
+
+    if(!fieldflags)
+        return;
+
+    netbuf_writeu16(buf, sidenum);
+    netbuf_writeu8(buf, fieldflags);
+    if(fieldflags & LFIELD_UPPER)
+        netbuf_writei16(buf, info.upper);
+    if(fieldflags & LFIELD_MID)
+        netbuf_writei16(buf, info.mid);
+    if(fieldflags & LFIELD_LOWER)
+        netbuf_writei16(buf, info.lower);
+}
+
 static void addplaydeltas(client_t* cl, netbuf_t* buf)
 {
     int i;
@@ -378,6 +440,11 @@ static void buildunreliable(client_t* cl, netbuf_t* buf)
 
         for(i=0; i<nsectors; i++)
             addsectordeltas(i, cl, buf);
+
+        netbuf_writeu16(buf, 0xFFFF);
+
+        for(i=0; i<nsidedefs; i++)
+            addsidedeltas(i, cl, buf);
 
         netbuf_writeu16(buf, 0xFFFF);
 

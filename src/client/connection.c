@@ -229,6 +229,72 @@ static void* recvsectordeltas(void* buf, void* curpos, int len)
     return curpos;
 }
 
+static texture_t* sidetex(int16_t tex)
+{
+    if(tex < 0 || tex >= ntextures)
+        return NULL;
+
+    return &textures[tex];
+}
+
+static void* recvsidedeltas(void* buf, void* curpos, int len)
+{
+    int sidenum;
+    int fields;
+    sideinfo_t *info;
+    int16_t tex;
+
+    while(1)
+    {
+        sidenum = net_readu16(buf, curpos, len);
+        curpos += 2;
+        if(sidenum == 0xFFFF || netpacketfull)
+            break;
+
+        fields = net_readu8(buf, curpos, len);
+        curpos += 1;
+        if(netpacketfull)
+            break;
+
+        info = newgs.sideinfos && sidenum < nsidedefs ? &newgs.sideinfos[sidenum] : NULL;
+        if(fields & LFIELD_UPPER)
+        {
+            tex = net_readi16(buf, curpos, len);
+            curpos += 2;
+            if(info)
+            {
+                info->upper = tex;
+                sidedefs[sidenum].upper = sidetex(tex);
+            }
+        }
+        if(fields & LFIELD_MID)
+        {
+            tex = net_readi16(buf, curpos, len);
+            curpos += 2;
+            if(info)
+            {
+                info->mid = tex;
+                sidedefs[sidenum].mid = sidetex(tex);
+            }
+        }
+        if(fields & LFIELD_LOWER)
+        {
+            tex = net_readi16(buf, curpos, len);
+            curpos += 2;
+            if(info)
+            {
+                info->lower = tex;
+                sidedefs[sidenum].lower = sidetex(tex);
+            }
+        }
+    }
+
+    if(netpacketfull)
+        return NULL;
+
+    return curpos;
+}
+
 static void* recvsound(void* buf, void* curpos, int len)
 {
     uint8_t sfxid, flags;
@@ -443,6 +509,7 @@ static void* recventdeltas(void* buf, void* curpos, int len)
         return NULL;
 
     curpos = recvsectordeltas(buf, curpos, len);
+    curpos = recvsidedeltas(buf, curpos, len);
     return recvboarddeltas(buf, curpos, len);
 }
 
@@ -465,14 +532,24 @@ static void* recvclev(void* buf, void* curpos, int len)
 
     free(oldgs.sectorinfos);
     free(newgs.sectorinfos);
+    free(oldgs.sideinfos);
+    free(newgs.sideinfos);
     oldgs.sectorinfos = malloc(nsectors * sizeof(sectorinfo_t));
     newgs.sectorinfos = malloc(nsectors * sizeof(sectorinfo_t));
+    oldgs.sideinfos = malloc(nsidedefs * sizeof(sideinfo_t));
+    newgs.sideinfos = malloc(nsidedefs * sizeof(sideinfo_t));
     for(i=0; i<nsectors; i++)
     {
         oldgs.sectorinfos[i].floorheight = sectors[i].floorheight;
         oldgs.sectorinfos[i].ceilheight = sectors[i].ceilheight;
         newgs.sectorinfos[i].floorheight = sectors[i].floorheight;
         newgs.sectorinfos[i].ceilheight = sectors[i].ceilheight;
+    }
+    for(i=0; i<nsidedefs; i++)
+    {
+        oldgs.sideinfos[i].upper = newgs.sideinfos[i].upper = sidedefs[i].upper ? sidedefs[i].upper - textures : -1;
+        oldgs.sideinfos[i].mid = newgs.sideinfos[i].mid = sidedefs[i].mid ? sidedefs[i].mid - textures : -1;
+        oldgs.sideinfos[i].lower = newgs.sideinfos[i].lower = sidedefs[i].lower ? sidedefs[i].lower - textures : -1;
     }
 
     for(i=0; i<=mobjmax; i++)
@@ -635,6 +712,7 @@ void recvfromserver(float curtime)
     int len;
     bool received;
     sectorinfo_t *oldsectors;
+    sideinfo_t *oldsides;
 
     received = false;
     while((len = net_recv(buf, sizeof(buf), NULL)) > 0)
@@ -642,10 +720,14 @@ void recvfromserver(float curtime)
         if(!received)
         {
             oldsectors = oldgs.sectorinfos;
+            oldsides = oldgs.sideinfos;
             memcpy(&oldgs, &newgs, sizeof(gamestate_t));
             oldgs.sectorinfos = oldsectors;
+            oldgs.sideinfos = oldsides;
             if(oldsectors && newgs.sectorinfos)
                 memcpy(oldsectors, newgs.sectorinfos, nsectors * sizeof(sectorinfo_t));
+            if(oldsides && newgs.sideinfos)
+                memcpy(oldsides, newgs.sideinfos, nsidedefs * sizeof(sideinfo_t));
             received = true;
         }
         lastrecvtime = curtime;

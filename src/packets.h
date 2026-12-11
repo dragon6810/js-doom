@@ -27,6 +27,10 @@
 #define SFIELD_FLOOR 0x01 // float
 #define SFIELD_CEIL  0x02 // float
 
+#define LFIELD_UPPER 0x01 // int16_t
+#define LFIELD_MID   0x02 // int16_t
+#define LFIELD_LOWER 0x04 // int16_t
+
 #define PFIELD_FLAGS 0x0001 // uint8_t
 #define PFIELD_ARMOR 0x0002 // uint16_t
 #define PFIELD_WEAPONS 0x0004 // uint16_t
@@ -60,6 +64,11 @@ typedef struct
     char name[PLAYER_MAXNAME+1];
 } boardinfo_t;
 
+typedef struct
+{
+    int16_t upper, mid, lower; // textures, -1 for none
+} sideinfo_t;
+
 typedef enum
 {
     CVS_HANDSHAKE=0, // char username[PLAYER_MAXNAME+1]
@@ -85,6 +94,7 @@ typedef struct
     int maxmobj;
     objinfo_t mobjs[MAX_MOBJ];
     sectorinfo_t *sectorinfos;
+    sideinfo_t *sideinfos;
     boardinfo_t leaderboard[MAX_CLIENT];
 } gamestate_t;
 

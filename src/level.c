@@ -920,13 +920,13 @@ void level_addmobjthinker(object_t* obj)
     addthinker(obj->thinker);
 }
 
-void level_trigger(object_t* user, int sectag, int special, bool frombehind)
+bool level_trigger(object_t* user, int sectag, int special, bool frombehind)
 {
     int i;
     sector_t *sec;
 
     if(!sectag)
-        return;
+        return false;
 
     for(i=0, sec=sectors; i<nsectors; i++, sec++)
     {
@@ -941,6 +941,9 @@ void level_trigger(object_t* user, int sectag, int special, bool frombehind)
         case 36:
             special_floorlower(user, sec, special);
             break;
+        case 39:
+            special_teleport(user, sec, special, frombehind);
+            break;
         case 88:
             special_plat(user, sec, special);
             break;
@@ -950,6 +953,14 @@ void level_trigger(object_t* user, int sectag, int special, bool frombehind)
         default:
             break;
         }
+    }
+
+    switch(special)
+    {
+    case 88:
+        return true;
+    default:
+        return false;
     }
 }
 
@@ -1439,6 +1450,8 @@ void level_load(int e, int m)
 void level_unload(void)
 {
     int i;
+
+    special_unload();
 
     for(i=0; i<=mobjmax; i++)
         if(mobjs[i].thinker)

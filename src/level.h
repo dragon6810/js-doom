@@ -243,7 +243,8 @@ void level_damagemobj(object_t* obj, int dmg, object_t* inflictor, object_t* src
 float level_linelower(linedef_t* line);
 float level_lineupper(linedef_t* line);
 bool level_mobjstuckinsector(sector_t* sector);
-void level_trigger(object_t* user, int sectag, int special, bool frombehind);
+// returns true if you should clear the line special
+bool level_trigger(object_t* user, int sectag, int special, bool frombehind);
 void level_addmobjthinker(object_t* obj);
 void level_removemobj(object_t* obj);
 void respawner_queue(object_t* obj);

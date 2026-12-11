@@ -201,7 +201,8 @@ bool player_walkovercol(float x1, float y1, float x2, float y2, linedef_t* line,
     if(!line->special || !line->tag)
         return false;
 
-    level_trigger(curplayer->mobj, line->tag, line->special, level_lineside(line, x1, y1));
+    if(level_trigger(curplayer->mobj, line->tag, line->special, level_lineside(line, x1, y1)))
+        line->special = 0;
 
     return false;
 }
@@ -448,6 +449,8 @@ object_t *usemobj;
 
 static bool usecol(float x1, float y1, float x2, float y2, linedef_t* line, float t)
 {
+    int i;
+
     float top, bottom;
     int side;
 
@@ -465,7 +468,17 @@ static bool usecol(float x1, float y1, float x2, float y2, linedef_t* line, floa
         case 32:
         case 33:
         case 34:
+        case 61:
+        case 63:
+        case 103:
             special_door(usemobj, line, line->special);
+            break;
+        case 62:
+            for(i=0; i<nsectors; i++)
+                if(sectors[i].tag == line->tag)
+                    special_plat(usemobj, &sectors[i], line->special);
+            break;
+        default:
             break;
         };
         

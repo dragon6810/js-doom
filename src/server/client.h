@@ -45,6 +45,7 @@ extern client_t clients[MAX_CLIENT];
 extern boardinfo_t leaderboard[MAX_CLIENT];
 
 void allocgamestatesectors(void);
+void allocgamestatesides(void);
 void recvfromclients(void);
 void sendtoclients(void);
 void spawnplayer(client_t* client);

@@ -20,6 +20,7 @@ void server_clev(int ep, int map)
     level_unload();
     level_load(ep, map);
     allocgamestatesectors();
+    allocgamestatesides();
     server_filldummygs();
     respawner_clear();
 
@@ -90,5 +91,12 @@ void server_filldummygs(void)
     {
         dummystate.sectorinfos[i].ceilheight = sectors[i].ceilheight;
         dummystate.sectorinfos[i].floorheight = sectors[i].floorheight;
+    }
+
+    for(i=0; i<nsidedefs; i++)
+    {
+        dummystate.sideinfos[i].upper = sidedefs[i].upper ? sidedefs[i].upper - textures : -1;
+        dummystate.sideinfos[i].mid = sidedefs[i].mid ? sidedefs[i].mid - textures : -1;
+        dummystate.sideinfos[i].lower = sidedefs[i].lower ? sidedefs[i].lower - textures : -1;
     }
 }
