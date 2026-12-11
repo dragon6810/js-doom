@@ -118,7 +118,7 @@ void gatherinput(void)
     if(keystates[SDL_SCANCODE_S]) inputcmd.flags |= CMD_BACK;
     if(keystates[SDL_SCANCODE_A]) inputcmd.flags |= CMD_LEFT;
     if(keystates[SDL_SCANCODE_D]) inputcmd.flags |= CMD_RIGHT;
-    if(keystates[SDL_SCANCODE_RALT]) inputcmd.flags |= CMD_FIRE;
+    if(keystates[SDL_SCANCODE_RCTRL] || keystates[SDL_SCANCODE_RALT]) inputcmd.flags |= CMD_FIRE;
 
     if(keystates[SDL_SCANCODE_1]) inputcmd.switchwpn = WEAPON_FIST;
     if(keystates[SDL_SCANCODE_2]) inputcmd.switchwpn = WEAPON_PIST;
