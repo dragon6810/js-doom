@@ -89,6 +89,8 @@ int main(int argc, char** argv)
 {
     uint64_t nexttic, now;
 
+    setvbuf(stdout, NULL, _IOLBF, 0);
+
     parseargs(argc - 1, argv + 1);
 
     if(ep == -1 || map == -1)

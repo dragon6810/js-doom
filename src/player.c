@@ -148,6 +148,7 @@ void player_free(player_t* player)
 {
     if(player->thinker)
         freethinker(player->thinker);
+    player->thinker = NULL;
 }
 
 void player_initinfo(playerinfo_t* info)

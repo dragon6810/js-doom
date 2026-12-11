@@ -467,11 +467,16 @@ void disconnectclient(int i)
 
     if(roundphase == PHASE_PLAYING && cl->player.mobj)
     {
-        level_unplacemobj(cl->player.mobj);
+        cl->player.mobj->player = NULL;
+        level_removemobj(cl->player.mobj);
         memset(&cl->player.mobj->info, 0, sizeof(objinfo_t));
     }
+    cl->player.mobj = NULL;
 
     player_free(&cl->player);
+
+    leaderboard[i].edict = -1;
+    leaderboard[i].frags = 0;
 
     cl->state = CLSTATE_DC;
     printf("client %d (%s) disconnected\n", i, cl->player.name);

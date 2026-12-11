@@ -980,6 +980,7 @@ void level_removemobj(object_t* obj)
     level_unplacemobj(obj);
     if(obj->thinker)
         freethinker(obj->thinker);
+    obj->thinker = NULL;
     obj->info.exists = false;
 }
 
@@ -1456,6 +1457,7 @@ void level_unload(void)
     for(i=0; i<=mobjmax; i++)
         if(mobjs[i].thinker)
             freethinker(mobjs[i].thinker);
+    memset(mobjs, 0, sizeof(mobjs));
 
     for(i=0; i<nsectors; i++)
     {

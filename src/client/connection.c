@@ -108,7 +108,7 @@ static void* recvsetplayedict(void* buf, void* curpos, int len)
     
     serverconn.edict = edict;
     player.mobj = &mobjs[edict];
-    // level_unplacemobj(player.mobj);
+    level_unplacemobj(player.mobj);
     player_initinfo(&player.info);
 
     memset(player.mobj, 0, sizeof(object_t));
@@ -243,6 +243,9 @@ static void* recvsidedeltas(void* buf, void* curpos, int len)
     int fields;
     sideinfo_t *info;
     int16_t tex;
+
+    if(!curpos)
+        return NULL;
 
     while(1)
     {
