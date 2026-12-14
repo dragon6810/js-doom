@@ -784,7 +784,7 @@ static void processhandshake(int dc, void* buf, int len)
 
 void recvfromclients(void)
 {
-    int i, dc, len;
+    int i, dc, len, npending;
     uint32_t now;
     uint8_t buf[NET_MAX_PACKET_SIZE];
 
@@ -809,7 +809,9 @@ void recvfromclients(void)
         }
     }
 
-    while((len = net_recv(buf, sizeof(buf), &dc)) > 0)
+    // only what's already queued, or clients sending faster than we process would stall the tic forever
+    npending = net_recv_pending();
+    while(npending-- > 0 && (len = net_recv(buf, sizeof(buf), &dc)) > 0)
     {
         for(i=0; i<MAX_CLIENT; i++)
             if(clients[i].state != CLSTATE_DC && clients[i].dc == dc)

@@ -20,8 +20,8 @@ OBJ_DIR = build
 
 # --- Compiler Flags ---
 # -MMD -MP generate a .d file per object listing its header dependencies
-EMCC_CFLAGS = -O3 -Isrc -I$(NUKED_DIR) -s USE_SDL=2 -MMD -MP
-EMCC_LDFLAGS = -O3 -s USE_SDL=2 --pre-js $(PREJS) --preload-file doom.wad
+EMCC_CFLAGS = -O0 -g -Isrc -I$(NUKED_DIR) -s USE_SDL=2 -MMD -MP
+EMCC_LDFLAGS = -O0 -g -s USE_SDL=2 --pre-js $(PREJS) --preload-file doom.wad
 
 # Server needs the include paths (-I) for both submodules
 CFLAGS = -fsanitize=address -g -O0 -Wall -Isrc -I$(CJSON_DIR) -I$(LDC_DIR)/include -MMD -MP

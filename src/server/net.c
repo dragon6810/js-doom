@@ -46,8 +46,12 @@ static int    ws_id  = 0;
 
 static void queue_push(int dc, const void *data, int size)
 {
+    static bool wasfull = false;
+    bool printfull;
+
     if (size <= 0 || size > NET_MAX_PACKET_SIZE) return;
 
+    printfull = false;
     pthread_mutex_lock(&queue_mutex);
     if (queue_count < NET_QUEUE_LEN) {
         net_packet_t *slot = &recv_queue[queue_tail];
@@ -56,10 +60,16 @@ static void queue_push(int dc, const void *data, int size)
         slot->dc_id = dc;
         queue_tail  = (queue_tail + 1) % NET_QUEUE_LEN;
         queue_count++;
+        wasfull = false;
     } else {
-        printf("[net] recv queue full, dropping packet\n");
+        printfull = !wasfull;
+        wasfull = true;
     }
     pthread_mutex_unlock(&queue_mutex);
+
+    // once per overflow, and outside the lock so a slow log can't block the main thread
+    if (printfull)
+        printf("[net] recv queue full, dropping packets\n");
 }
 
 static peer_t* findpeer(int clientid)
