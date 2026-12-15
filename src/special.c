@@ -116,7 +116,6 @@ bool doorthink(doorthink_t* thinker, float ft, float progtime)
             return true;
         }
     case -1:
-
         thinker->sector->ceilheight -= thinker->speed * ft;
 
         if(level_mobjstuckinsector(thinker->sector))
@@ -141,7 +140,6 @@ bool doorthink(doorthink_t* thinker, float ft, float progtime)
         thinker->sector->ceilheight = thinker->bottom;
         switch(thinker->behavior)
         {
-        case DOORBEHAVIOR_OPENWAITCLOSE:
         case DOORBEHAVIOR_CLOSESTAY:
             thinker->state = -2;
             return false;
@@ -547,6 +545,28 @@ bool special_plat(object_t* user, sector_t* sec, int special)
 
     if(sec->thinker)
         return false;
+
+    if(!user || !user->player)
+    {
+        switch(special)
+        {
+        case 88:
+            break;
+        default:
+            return false;
+        }
+    }
+
+    switch(special)
+    {
+    case 10:
+    case 21:
+    case 62:
+    case 88:
+        break;
+    default:
+        return false;
+    }
 
     think = calloc(1, sizeof(platthink_t));
     sec->thinker = think;

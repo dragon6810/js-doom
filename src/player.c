@@ -474,6 +474,7 @@ static bool usecol(float x1, float y1, float x2, float y2, linedef_t* line, floa
         case 103:
             special_door(usemobj, line, line->special);
             break;
+        case 21:
         case 62:
             for(i=0; i<nsectors; i++)
                 if(sectors[i].tag == line->tag)
