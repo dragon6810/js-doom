@@ -8,15 +8,22 @@
 #include "snd.h"
 #include "think.h"
 
+typedef enum
+{
+    DOORBEHAVIOR_OPENWAITCLOSE=0,
+    DOORBEHAVIOR_OPENSTAY,
+    DOORBEHAVIOR_CLOSESTAY,
+    DOORBEHAVIOR_CLOSEWAIT30SOPEN,
+} doorbehavior_e;
+
 typedef struct
 {
     thinker_t thinker;
-    int state; // 1 -> raising, 0 -> open, -1 -> closing
-    float openduration;
-    float opentimer;
+    int state; // 1 -> raising, 0 -> waiting, -1 -> closing
+    doorbehavior_e behavior;
+    float waittimer;
     float speed;
     float bottom, top;
-    bool stayopen;
     sector_t *sector;
 } doorthink_t;
 
@@ -71,47 +78,85 @@ bool doorthink(doorthink_t* thinker, float ft, float progtime)
     case 1:
         thinker->sector->ceilheight += thinker->speed * ft;
 
-        if(thinker->sector->ceilheight >= thinker->top)
+        if(thinker->sector->ceilheight < thinker->top)
+            return false;
+
+        switch(thinker->behavior)
         {
-            thinker->opentimer = thinker->openduration;
+        case DOORBEHAVIOR_OPENWAITCLOSE:
+            thinker->waittimer = 150.0 / 35.0;
             thinker->sector->ceilheight = thinker->top;
             thinker->state = 0;
+            return false;
+        case DOORBEHAVIOR_OPENSTAY:
+        case DOORBEHAVIOR_CLOSEWAIT30SOPEN:
+            thinker->sector->ceilheight = thinker->top;
+            thinker->state = -2;
+            return false;
+        default:
+            return true;
         }
-
-        return false;
     case 0:
-        thinker->opentimer -= ft;
+        thinker->waittimer -= ft;
 
-        if(thinker->opentimer <= 0 && !thinker->stayopen)
+        if(thinker->waittimer > 0)
+            return false;
+        
+        switch(thinker->behavior)
         {
+        case DOORBEHAVIOR_OPENWAITCLOSE:
             thinker->state = -1;
             sectorsound(thinker->sector, sfx_dorcls);
+            return false;
+        case DOORBEHAVIOR_CLOSEWAIT30SOPEN:
+            thinker->state = -1;
+            sectorsound(thinker->sector, sfx_doropn);
+            return false;
+        default:
+            return true;
         }
-
-        return false;
     case -1:
 
         thinker->sector->ceilheight -= thinker->speed * ft;
 
         if(level_mobjstuckinsector(thinker->sector))
         {
-            thinker->sector->ceilheight += thinker->speed * ft;
-            thinker->state = 1;
-            sectorsound(thinker->sector, sfx_doropn);
+            switch(thinker->behavior)
+            {
+            case DOORBEHAVIOR_OPENWAITCLOSE:
+            case DOORBEHAVIOR_CLOSEWAIT30SOPEN:
+                thinker->sector->ceilheight += thinker->speed * ft;
+                thinker->state = 1;
+                sectorsound(thinker->sector, sfx_doropn);
+                return false;
+            default:
+                thinker->sector->ceilheight += thinker->speed * ft;
+                return false;
+            }
         }
-        else if(thinker->sector->ceilheight <= thinker->bottom)
+
+        if(thinker->sector->ceilheight > thinker->bottom)
+            return false;
+            
+        thinker->sector->ceilheight = thinker->bottom;
+        switch(thinker->behavior)
         {
-            thinker->sector->ceilheight = thinker->bottom;
+        case DOORBEHAVIOR_OPENWAITCLOSE:
+        case DOORBEHAVIOR_CLOSESTAY:
+            thinker->state = -2;
+            return false;
+        case DOORBEHAVIOR_CLOSEWAIT30SOPEN:
+            thinker->state = 0;
+            thinker->waittimer = 30.0;
+            return false;
+        default:
             return true;
         }
-
+    case -2:
         return false;
     default:
-        assert(0 && "bad doorthink_t state");
-        break;
+        return true;
     }
-
-    return false;
 }
 
 void doorthinkfree(doorthink_t* thinker)
@@ -197,66 +242,61 @@ void floorthinkfree(floorthink_t* thinker)
         thinker->sector->thinker = NULL;
 }
 
-bool special_doorsec(object_t* user, sector_t* sec, int special)
+bool special_applydoorspecial(object_t* user, sector_t* sec, int special)
 {
     doorthink_t *think;
-    bool stayopen;
 
     if(special == 26 || special == 32)
-        if(!user->player || (!(user->player->info.flags & PFLAG_BLUCARD) && !(user->player->info.flags & PFLAG_BLUSKUL)))
+        if(user && (!user->player || (!(user->player->info.flags & PFLAG_BLUCARD) && !(user->player->info.flags & PFLAG_BLUSKUL))))
             return false;
     if(special == 27 || special == 33)
-        if(!user->player || (!(user->player->info.flags & PFLAG_YELCARD) && !(user->player->info.flags & PFLAG_YELSKUL)))
+        if(user && (!user->player || (!(user->player->info.flags & PFLAG_BLUCARD) && !(user->player->info.flags & PFLAG_YELSKUL))))
             return false;
     if(special == 28 || special == 34)
-        if(!user->player || (!(user->player->info.flags & PFLAG_REDCARD) && !(user->player->info.flags & PFLAG_REDSKUL)))
+        if(user && (!user->player || (!(user->player->info.flags & PFLAG_BLUCARD) && !(user->player->info.flags & PFLAG_REDSKUL))))
             return false;
-
-    stayopen = false;
-    switch (special)
+    
+    switch(special)
     {
-    case 2:
-    case 31:
-    case 32:
-    case 33:
-    case 34:
-    case 61:
-    case 103:
-        stayopen = true;
-        break;
-    default:
-        break;
-    }
-
-    if(sec->thinker && sec->thinker->func == doorthink)
-    {
-        think = (doorthink_t*) sec->thinker;
-
-        if(think->stayopen)
+    case 1:
+    case 4:
+    case 26:
+    case 27:
+    case 28:
+    case 29:
+    case 63:
+    case 90:
+        if(sec->thinker && sec->thinker->func != doorthink)
             return false;
-
-        think->thinker.func = (thinkfunc_t) doorthink;
-        think->thinker.freefunc = (thinkfreefunc_t) doorthinkfree;
-        switch(think->state)
+        else if(sec->thinker)
         {
-        case 1:
-            think->state = -1;
-            break;
-        case 0:
-            think->state = -1;
-            sectorsound(sec, sfx_dorcls);
-            break;
-        case -1:
-            think->state = 1;
-            sectorsound(sec, sfx_doropn);
-            break;
+            think = (doorthink_t*) sec->thinker;
+
+            if(think->state == -2)
+                return false;
+
+            think->thinker.func = (thinkfunc_t) doorthink;
+            think->thinker.freefunc = (thinkfreefunc_t) doorthinkfree;
+            switch(think->state)
+            {
+            case 1:
+                think->state = -1;
+                break;
+            case 0:
+                think->state = -1;
+                sectorsound(sec, sfx_dorcls);
+                break;
+            case -1:
+                think->state = 1;
+                sectorsound(sec, sfx_doropn);
+                break;
+            }
+            think->speed = 2.0 * 35.0;
+            think->sector = sec;
+            think->behavior = DOORBEHAVIOR_OPENWAITCLOSE;
+            return true;
         }
-        think->openduration = 150.0 / 35.0;
-        think->speed = 2.0 * 35.0;
-        think->sector = sec;
-    }
-    else
-    {
+
         if(sec->thinker)
             freethinker(sec->thinker);
 
@@ -266,18 +306,91 @@ bool special_doorsec(object_t* user, sector_t* sec, int special)
         think->thinker.func = (thinkfunc_t) doorthink;
         think->thinker.freefunc = (thinkfreefunc_t) doorthinkfree;
         think->state = 1;
-        think->openduration = 150.0 / 35.0;
+        think->behavior = DOORBEHAVIOR_OPENWAITCLOSE;
         think->speed = 2.0 * 35.0;
         think->bottom = sec->ceilheight;
         think->top = level_getlowestneighborceil(sec) - 4;
         think->sector = sec;
-        think->stayopen = stayopen;
 
         sectorsound(sec, sfx_doropn);
         addthinker(think);
-    }
 
-    return true;
+        return true;
+    case 2:
+    case 31:
+    case 32:
+    case 33:
+    case 34:
+    case 46:
+    case 61:
+    case 86:
+    case 103:
+        if(sec->thinker)
+            return false;
+
+        think = calloc(1, sizeof(doorthink_t));
+        sec->thinker = think;
+
+        think->thinker.func = (thinkfunc_t) doorthink;
+        think->thinker.freefunc = (thinkfreefunc_t) doorthinkfree;
+        think->state = 1;
+        think->behavior = DOORBEHAVIOR_OPENSTAY;
+        think->speed = 2.0 * 35.0;
+        think->bottom = sec->ceilheight;
+        think->top = level_getlowestneighborceil(sec) - 4;
+        think->sector = sec;
+
+        sectorsound(sec, sfx_doropn);
+        addthinker(think);
+
+        return true;
+    case 3:
+    case 42:
+    case 50:
+    case 75:
+        if(sec->thinker)
+            return false;
+
+        think = calloc(1, sizeof(doorthink_t));
+        sec->thinker = think;
+
+        think->thinker.func = (thinkfunc_t) doorthink;
+        think->thinker.freefunc = (thinkfreefunc_t) doorthinkfree;
+        think->state = -1;
+        think->behavior = DOORBEHAVIOR_CLOSESTAY;
+        think->speed = 2.0 * 35.0;
+        think->bottom = sec->floorheight;
+        think->top = level_getlowestneighborceil(sec) - 4;
+        think->sector = sec;
+
+        sectorsound(sec, sfx_dorcls);
+        addthinker(think);
+
+        return true;
+    case 16:
+    case 76:
+        if(sec->thinker)
+            return false;
+
+        think = calloc(1, sizeof(doorthink_t));
+        sec->thinker = think;
+
+        think->thinker.func = (thinkfunc_t) doorthink;
+        think->thinker.freefunc = (thinkfreefunc_t) doorthinkfree;
+        think->state = -1;
+        think->behavior = DOORBEHAVIOR_CLOSEWAIT30SOPEN;
+        think->speed = 2.0 * 35.0;
+        think->bottom = sec->floorheight;
+        think->top = level_getlowestneighborceil(sec) - 4;
+        think->sector = sec;
+
+        sectorsound(sec, sfx_dorcls);
+        addthinker(think);
+
+        return true;
+    default:
+        return false;
+    }
 }
 
 static void linesound(linedef_t* line, sound_e sfxid)
@@ -325,7 +438,6 @@ static buttonthink_t* special_findbutton(linedef_t* line)
     return NULL;
 }
 
-// SW1xxx <-> SW2xxx, NULL if tex isn't a switch
 static texture_t* special_otherswitch(texture_t* tex)
 {
     char name[9];
@@ -339,7 +451,6 @@ static texture_t* special_otherswitch(texture_t* tex)
     return tex_find(name);
 }
 
-// call once the line's action has started
 static void special_switchtex(linedef_t* line, bool switchback)
 {
     int i;
@@ -350,10 +461,7 @@ static void special_switchtex(linedef_t* line, bool switchback)
     sound_e sound;
 
     sound = line->special == 11 ? sfx_swtchx : sfx_swtchn;
-    if(!switchback)
-        line->special = 0;
 
-    // pressed again before it switched back: keep it on for longer
     if((think = special_findbutton(line)))
     {
         think->timer = BUTTONTIME;
@@ -408,7 +516,7 @@ bool special_door(object_t* user, linedef_t* line, int special)
         break;
     default:
         assert(line->front && line->front->sector && line->back && line->back->sector && "door special on one-sided line");
-        return special_doorsec(user, line->back->sector, special);
+        return special_applydoorspecial(user, line->back->sector, special);
     }
 
     any = false;
@@ -416,13 +524,21 @@ bool special_door(object_t* user, linedef_t* line, int special)
     {
         if(sec->tag != line->tag)
             continue;
-        any = special_doorsec(user, sec, special) || any;
+        any = special_applydoorspecial(user, sec, special) || any;
     }
     
     if(any)
         special_switchtex(line, switchback);
+    
+    if(!switchback)
+        line->special = 0;
 
     return any;
+}
+
+bool special_switch(object_t* user, linedef_t* line, int special)
+{
+    return special_door(user, line, special);
 }
 
 bool special_plat(object_t* user, sector_t* sec, int special)

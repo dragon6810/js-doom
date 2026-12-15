@@ -6,6 +6,7 @@
 #include "client.h"
 #include "draw.h"
 #include "rand.h"
+#include "round.h"
 #include "screen.h"
 #include "wad.h"
 
@@ -226,7 +227,7 @@ bool stbar_think(stthink_t* thinker, float ft, float progt)
     thinker->dmgfade += dmg;
 
     palindex = 0;
-    if(thinker->dmgfade > 0)
+    if(roundphase == PHASE_PLAYING && thinker->dmgfade > 0)
     {
         palindex = ((int) thinker->dmgfade + 7) / 8;
         if(palindex >= 8)
@@ -237,7 +238,7 @@ bool stbar_think(stthink_t* thinker, float ft, float progt)
         if(thinker->dmgfade < 0)
             thinker->dmgfade = 0;
     }
-    else if(player.pickupcnt >= 1)
+    else if(roundphase == PHASE_PLAYING && player.pickupcnt >= 1)
     {
         palindex = ((int) player.pickupcnt + 7) / 8;
         if(palindex >= 4)

@@ -28,6 +28,7 @@
 #define MAX_MOBJ 1024
 
 #define BLOCK_SIZE 128
+#define MAXRADIUS 32
 
 #define MAX_DMSTART 16
 

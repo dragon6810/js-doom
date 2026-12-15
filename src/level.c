@@ -729,6 +729,9 @@ bool level_mobjstuckinblock(int bx, int by)
     blk = &blockmap.blks[by * blockmap.w + bx];
     for(obj=blk->mobjs; obj; obj=obj->bnext)
     {
+        if(!(obj->info.flags & MF_SHOOTABLE))
+            continue;
+
         level_mobjheights(obj);
         if(mobjceilheight - mobjfloorheight < mobjinfo[obj->info.type].height)
             return true;
@@ -936,7 +939,14 @@ bool level_trigger(object_t* user, int sectag, int special, bool frombehind)
         switch(special)
         {
         case 2:
-            special_doorsec(user, sec, special);
+        case 3:
+        case 4:
+        case 16:
+        case 75:
+        case 76:
+        case 86:
+        case 90:
+            special_applydoorspecial(user, sec, special);
             break;
         case 36:
             special_floorlower(user, sec, special);
@@ -957,7 +967,13 @@ bool level_trigger(object_t* user, int sectag, int special, bool frombehind)
 
     switch(special)
     {
-    case 88:
+    case 2:
+    case 3:
+    case 4:
+    case 16:
+    case 108:
+    case 109:
+    case 110:
         return true;
     default:
         return false;
@@ -1133,14 +1149,10 @@ void level_linksectors(void)
         for(l=0; l<sector->nlines; l++)
         {
             line = sector->lines[l];
-            sector->bminx = MIN(sector->bminx, floorf((line->v1->x - blockmap.xorg) / BLOCK_SIZE));
-            sector->bminx = MIN(sector->bminx, floorf((line->v2->x - blockmap.xorg) / BLOCK_SIZE));
-            sector->bmaxx = MAX(sector->bmaxx, floorf((line->v1->x - blockmap.xorg) / BLOCK_SIZE));
-            sector->bmaxx = MAX(sector->bmaxx, floorf((line->v2->x - blockmap.xorg) / BLOCK_SIZE));
-            sector->bminy = MIN(sector->bminy, floorf((line->v1->y - blockmap.yorg) / BLOCK_SIZE));
-            sector->bminy = MIN(sector->bminy, floorf((line->v2->y - blockmap.yorg) / BLOCK_SIZE));
-            sector->bmaxy = MAX(sector->bmaxy, floorf((line->v1->y - blockmap.yorg) / BLOCK_SIZE));
-            sector->bmaxy = MAX(sector->bmaxy, floorf((line->v2->y - blockmap.yorg) / BLOCK_SIZE));
+            sector->bminx = MIN(sector->bminx, floorf((MIN(line->v1->x, line->v2->x) - MAXRADIUS - blockmap.xorg) / BLOCK_SIZE));
+            sector->bmaxx = MAX(sector->bmaxx, floorf((MAX(line->v1->x, line->v2->x) + MAXRADIUS - blockmap.xorg) / BLOCK_SIZE));
+            sector->bminy = MIN(sector->bminy, floorf((MIN(line->v1->y, line->v2->y) - MAXRADIUS - blockmap.yorg) / BLOCK_SIZE));
+            sector->bmaxy = MAX(sector->bmaxy, floorf((MAX(line->v1->y, line->v2->y) + MAXRADIUS - blockmap.yorg) / BLOCK_SIZE));
         }
 
         sector->bminx = CLAMP(sector->bminx, 0, blockmap.w - 1);
