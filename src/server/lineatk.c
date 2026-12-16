@@ -1,5 +1,7 @@
 #include "lineatk.h"
 
+#include "special.h"
+
 float linez;
 float topslope, botslope;
 float lineslope;
@@ -97,26 +99,39 @@ float lineatk_findslope(object_t* mobj, angle_t ang)
 
 static bool atklinecol(float x1, float y1, float x2, float y2, linedef_t* line, float t)
 {
+    int i;
+
     float dist, bottom, top, lbotslope, ltopslope;
 
     dist = t * aimdst;
 
-    if(!line->back || !line->back->sector)
-        return true;
-
     bottom = level_linelower(line) - linez;
     top = level_lineupper(line) - linez;
-
-    if(bottom >= top)
-        return true;
 
     lbotslope = bottom / dist;
     ltopslope = top / dist;
 
-    if(lbotslope >= lineslope)
+    if(!line->back || !line->back->sector
+    || bottom >= top
+    || lbotslope >= lineslope
+    || ltopslope <= lineslope)
+    {
+        switch(line->special)
+        {
+        case 46:
+            if(line->back && line->back->sector)
+                special_applydoorspecial(atkmobj, line->back->sector, line->special);
+            break;
+        case 24:
+        case 47:
+            for(i=0; i<nsectors; i++)
+                if(sectors[i].tag == line->tag)
+                    special_applyfloorspecial(atkmobj, &sectors[i], line->special, line->front ? line->front->sector : NULL);
+            line->special = 0;
+            break;
+        }
         return true;
-    if(ltopslope <= lineslope)
-        return true;
+    }
 
     return false;
 }

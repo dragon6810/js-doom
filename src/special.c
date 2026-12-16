@@ -825,6 +825,115 @@ bool special_applystairspecial(object_t* user, sector_t* sec, int special)
     return special_applystairspecial_r(user, sec, special, sec->floorheight + 8, sec->floortex);
 }
 
+// does a encircle b?
+static bool special_doessectorencircle(sector_t* a, sector_t* b)
+{
+    int i;
+    
+    linedef_t *line;
+
+    for(i=0; i<b->nlines; i++)
+    {
+        line = b->lines[i];
+        if(line->front && line->front->sector && line->front->sector != a && line->front->sector != b)
+            return false;
+        if(line->back && line->back->sector && line->back->sector != a && line->back->sector != b)
+            return false;
+    }
+
+    return true;
+}
+
+bool special_applydonutspecial(object_t* user, sector_t* sec, int special)
+{
+    int i;
+
+    linedef_t *line;
+    sector_t *donutsec, *greatersec;
+    floorthink_t *think;
+    bool encircles;
+
+    if(sec->thinker)
+        return false;
+
+    line = sec->lines[0];
+    if(!sec->nlines || !line->front || !line->front || !line->front->sector || !line->back->sector)
+        return false;
+    if(line->front->sector != sec && line->back->sector != sec)
+        return false;
+    donutsec = line->front->sector == sec ? line->back->sector : line->front->sector;
+    encircles = special_doessectorencircle(donutsec, sec);
+
+    if(!encircles)
+    {
+        think = calloc(1, sizeof(floorthink_t));
+        sec->thinker = think;
+        think->thinker.func = (thinkfunc_t) floorthink;
+        think->thinker.freefunc = (thinkfreefunc_t) floorthinkfree;
+        think->speed = 0.5 * TICRATE;
+        think->dest = donutsec->floorheight;
+        think->direction = -1;
+        think->docrush = false;
+        think->dosound = true;
+        think->holdwhendone = false;
+        think->finishtex = donutsec->floortex;
+        think->finishspecial = donutsec->special;
+        think->sector = sec;
+        addthinker(think);
+        return true;
+    }
+
+    greatersec = NULL;
+    for(i=0; i<donutsec->nlines; i++)
+    {
+        line = donutsec->lines[i];
+        if(line->front && line->front->sector && line->front->sector != sec && line->front->sector != donutsec)
+        {
+            greatersec = line->front->sector;
+            break;
+        }
+        if(line->back && line->back->sector && line->back->sector != sec && line->back->sector != donutsec)
+        {
+            greatersec = line->back->sector;
+            break;
+        }
+    }
+    if(!greatersec)
+        return false;
+    
+    think = calloc(1, sizeof(floorthink_t));
+    sec->thinker = think;
+    think->thinker.func = (thinkfunc_t) floorthink;
+    think->thinker.freefunc = (thinkfreefunc_t) floorthinkfree;
+    think->speed = 0.5 * TICRATE;
+    think->dest = greatersec->floorheight;
+    think->direction = -1;
+    think->docrush = false;
+    think->dosound = true;
+    think->holdwhendone = false;
+    think->finishtex = greatersec->floortex;
+    think->finishspecial = greatersec->special;
+    think->sector = sec;
+    addthinker(think);
+
+    think = calloc(1, sizeof(floorthink_t));
+    donutsec->thinker = think;
+    think->thinker.func = (thinkfunc_t) floorthink;
+    think->thinker.freefunc = (thinkfreefunc_t) floorthinkfree;
+    think->speed = 0.5 * TICRATE;
+    think->dest = greatersec->floorheight;
+    think->direction = 1;
+    think->docrush = false;
+    think->dosound = true;
+    think->holdwhendone = false;
+    think->finishtex = greatersec->floortex;
+    think->finishspecial = greatersec->special;
+    think->sector = donutsec;
+    addthinker(think);
+
+    return true;
+}
+
 static void linesound(linedef_t* line, sound_e sfxid)
 {
     float x, y;

@@ -509,6 +509,12 @@ static bool usecol(float x1, float y1, float x2, float y2, linedef_t* line, floa
                     special_applystairspecial(usemobj, &sectors[i], line->special);
             line->special = 0;
             break;
+        case 9:
+            for(i=0; i<nsectors; i++)
+                if(sectors[i].tag == line->tag)
+                    special_applydonutspecial(usemobj, &sectors[i], line->special);
+            line->special = 0;
+            break;
         default:
             break;
         };
