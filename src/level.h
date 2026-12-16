@@ -238,6 +238,7 @@ ssector_t* level_getpointssector(float x, float y);
 float level_getlowestneighborceilinclusive(sector_t* sec);
 float level_getlowestneighborceil(sector_t* sec);
 float level_getlowestneighborfloor(sector_t* sec);
+sector_t* level_getlowestneighborfloorsec(sector_t* sec);
 float level_gethighestneighborfloor(sector_t* sec);
 float level_getlowestbottomtex(sector_t* sec);
 sector_t* level_getnexthighestneighborfloor(sector_t* sec);
@@ -248,7 +249,7 @@ float level_linelower(linedef_t* line);
 float level_lineupper(linedef_t* line);
 bool level_mobjstuckinsector(sector_t* sector);
 // returns true if you should clear the line special
-bool level_trigger(object_t* user, int sectag, int special, bool frombehind);
+bool level_trigger(object_t* user, int sectag, int special, linedef_t* triggerline, bool frombehind);
 void level_addmobjthinker(object_t* obj);
 void level_removemobj(object_t* obj);
 void respawner_queue(object_t* obj);

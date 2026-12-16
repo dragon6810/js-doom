@@ -39,6 +39,8 @@ static void updategamestate(client_t* cl)
     {
         gs->sectorinfos[i].floorheight = sectors[i].floorheight;
         gs->sectorinfos[i].ceilheight = sectors[i].ceilheight;
+        gs->sectorinfos[i].floortex = sectors[i].floortex ? sectors[i].floortex - lumps - flatstart : 0;
+        gs->sectorinfos[i].special = sectors[i].special;
     }
     for(i=0; i<nsidedefs; i++)
     {
@@ -159,6 +161,10 @@ static int sectorfields(const sectorinfo_t* compare, const sectorinfo_t* info)
         fieldflags |= SFIELD_FLOOR;
     if(compare->ceilheight != info->ceilheight)
         fieldflags |= SFIELD_CEIL;
+    if(compare->floortex != info->floortex)
+        fieldflags |= SFIELD_FLOORTEX;
+    if(compare->special != info->special)
+        fieldflags |= SFIELD_SPECIAL;
 
     return fieldflags;
 }
@@ -332,6 +338,8 @@ static void addsectordeltas(int sectornum, client_t* cl, netbuf_t* buf)
 
     info.floorheight = sectors[sectornum].floorheight;
     info.ceilheight = sectors[sectornum].ceilheight;
+    info.floortex = sectors[sectornum].floortex ? sectors[sectornum].floortex - lumps - flatstart : 0;
+    info.special = sectors[sectornum].special;
 
     fieldflags = 0;
     for(i=0; i<nbases; i++)
@@ -346,6 +354,10 @@ static void addsectordeltas(int sectornum, client_t* cl, netbuf_t* buf)
         netbuf_writefloat(buf, info.floorheight);
     if(fieldflags & SFIELD_CEIL)
         netbuf_writefloat(buf, info.ceilheight);
+    if(fieldflags & SFIELD_FLOORTEX)
+        netbuf_writei16(buf, info.floortex);
+    if(fieldflags & SFIELD_SPECIAL)
+        netbuf_writeu8(buf, info.special);
 }
 
 static void addsidedeltas(int sidenum, client_t* cl, netbuf_t* buf)

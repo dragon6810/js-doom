@@ -49,6 +49,7 @@ typedef struct
     bool holdwhendone;
     float lastsndtime;
     lumpinfo_t *finishtex;
+    int finishspecial;
     sector_t* sector;
 } floorthink_t;
 
@@ -240,6 +241,8 @@ bool floorthink(floorthink_t* thinker, float ft, float progtime)
             sectorsound(thinker->sector, sfx_pstop);
             if(thinker->finishtex)
                 thinker->sector->floortex = thinker->finishtex;
+            if(thinker->finishspecial != -1)
+                thinker->sector->special= thinker->finishspecial;
             if(thinker->holdwhendone)
             {
                 thinker->direction = 0;
@@ -260,6 +263,8 @@ bool floorthink(floorthink_t* thinker, float ft, float progtime)
             sectorsound(thinker->sector, sfx_pstop);
             if(thinker->finishtex)
                 thinker->sector->floortex = thinker->finishtex;
+            if(thinker->finishspecial != -1)
+                thinker->sector->special= thinker->finishspecial;
             if(thinker->holdwhendone)
             {
                 thinker->direction = 0;
@@ -455,6 +460,7 @@ bool special_applyfloorspecial(object_t* user, sector_t* sec, int special, secto
         think->dosound = true;
         think->holdwhendone = false;
         think->finishtex = NULL;
+        think->finishspecial = -1;
         think->sector = sec;
 
         addthinker(think);
@@ -475,13 +481,14 @@ bool special_applyfloorspecial(object_t* user, sector_t* sec, int special, secto
 
         think->thinker.func = (thinkfunc_t) floorthink;
         think->thinker.freefunc = (thinkfreefunc_t) floorthinkfree;
-        think->speed = 1.0 * 35.0;
+        think->speed = 0.5 * 35.0;
         think->direction = 1;
         think->dest = level_getnexthighestneighborfloor(sec)->floorheight;
         think->docrush = false;
         think->dosound = true;
-        think->holdwhendone = true;
+        think->holdwhendone = false;
         think->finishtex = NULL;
+        think->finishspecial = -1;
         think->sector = sec;
 
         sec->floortex = frontofline->floortex;
@@ -510,6 +517,7 @@ bool special_applyfloorspecial(object_t* user, sector_t* sec, int special, secto
         think->dosound = true;
         think->holdwhendone = false;
         think->finishtex = NULL;
+        think->finishspecial = -1;
         think->sector = sec;
 
         addthinker(think);
@@ -530,8 +538,9 @@ bool special_applyfloorspecial(object_t* user, sector_t* sec, int special, secto
         think->dest = level_getlowestneighborceilinclusive(sec) - 8;
         think->docrush = true;
         think->dosound = true;
-        think->holdwhendone = true;
+        think->holdwhendone = false;
         think->finishtex = NULL;
+        think->finishspecial = -1;
         think->sector = sec;
 
         addthinker(think);
@@ -554,6 +563,7 @@ bool special_applyfloorspecial(object_t* user, sector_t* sec, int special, secto
         think->dosound = true;
         think->holdwhendone = false;
         think->finishtex = NULL;
+        think->finishspecial = -1;
         think->sector = sec;
 
         addthinker(think);
@@ -576,6 +586,7 @@ bool special_applyfloorspecial(object_t* user, sector_t* sec, int special, secto
         think->dosound = true;
         think->holdwhendone = false;
         think->finishtex = NULL;
+        think->finishspecial = -1;
         think->sector = sec;
 
         addthinker(think);
@@ -593,19 +604,19 @@ bool special_applyfloorspecial(object_t* user, sector_t* sec, int special, secto
 
         think->thinker.func = (thinkfunc_t) floorthink;
         think->thinker.freefunc = (thinkfreefunc_t) floorthinkfree;
-        think->speed = 1.0 * 35.0;
+        think->speed = 0.5 * 35.0;
         think->direction = 1;
         think->dest = sec->floorheight + 24;;
         think->docrush = false;
         think->dosound = true;
-        think->holdwhendone = true;
+        think->holdwhendone = false;
         think->finishtex = NULL;
+        think->finishspecial = -1;
         think->sector = sec;
 
         addthinker(think);
 
         sec->floortex = frontofline->floortex;
-        sec->special = 0;
 
         return true;
     case 59:
@@ -625,8 +636,9 @@ bool special_applyfloorspecial(object_t* user, sector_t* sec, int special, secto
         think->dest = sec->floorheight + 24;;
         think->docrush = false;
         think->dosound = true;
-        think->holdwhendone = true;
+        think->holdwhendone = false;
         think->finishtex = NULL;
+        think->finishspecial = -1;
         think->sector = sec;
 
         addthinker(think);
@@ -647,23 +659,25 @@ bool special_applyfloorspecial(object_t* user, sector_t* sec, int special, secto
 
         think->thinker.func = (thinkfunc_t) floorthink;
         think->thinker.freefunc = (thinkfreefunc_t) floorthinkfree;
-        think->speed = 1.0 * 35.0;
+        think->speed = 0.5 * 35.0;
         think->direction = 1;
         think->dest = sec->floorheight + 32;
         think->docrush = false;
         think->dosound = true;
-        think->holdwhendone = true;
+        think->holdwhendone = false;
         think->finishtex = NULL;
+        think->finishspecial = -1;
         think->sector = sec;
 
         addthinker(think);
 
         sec->floortex = frontofline->floortex;
-        sec->special = 0;
 
         return true;
-    case 30:
-    case 96:
+    case 23:
+    case 38:
+    case 60:
+    case 82:
         if(sec->thinker)
             return false;
 
@@ -673,12 +687,86 @@ bool special_applyfloorspecial(object_t* user, sector_t* sec, int special, secto
         think->thinker.func = (thinkfunc_t) floorthink;
         think->thinker.freefunc = (thinkfreefunc_t) floorthinkfree;
         think->speed = 1.0 * 35.0;
-        think->direction = 1;
-        think->dest = sec->floorheight + level_getlowestbottomtex(sec);
+        think->direction = -1;
+        think->dest = level_getlowestneighborfloor(sec);
         think->docrush = false;
         think->dosound = true;
         think->holdwhendone = false;
         think->finishtex = NULL;
+        think->finishspecial = -1;
+        think->sector = sec;
+
+        addthinker(think);
+
+        return true;
+    case 37:
+    case 84:
+        if(sec->thinker)
+            return false;
+
+        think = calloc(1, sizeof(floorthink_t));
+        sec->thinker = think;
+
+        think->thinker.func = (thinkfunc_t) floorthink;
+        think->thinker.freefunc = (thinkfreefunc_t) floorthinkfree;
+        think->speed = 1.0 * 35.0;
+        think->direction = -1;
+        think->dest = level_getlowestneighborfloor(sec);
+        think->docrush = false;
+        think->dosound = true;
+        think->holdwhendone = false;
+        think->finishtex = level_getlowestneighborfloorsec(sec)->floortex;
+        think->finishspecial = level_getlowestneighborfloorsec(sec)->special;
+        think->sector = sec;
+
+        addthinker(think);
+
+        return true;
+    case 19:
+    case 45:
+    case 83:
+    case 102:
+        if(sec->thinker)
+            return false;
+
+        think = calloc(1, sizeof(floorthink_t));
+        sec->thinker = think;
+
+        think->thinker.func = (thinkfunc_t) floorthink;
+        think->thinker.freefunc = (thinkfreefunc_t) floorthinkfree;
+        think->speed = 1.0 * 35.0;
+        think->direction = -1;
+        think->dest = level_gethighestneighborfloor(sec);
+        think->docrush = false;
+        think->dosound = true;
+        think->holdwhendone = false;
+        think->finishtex = NULL;
+        think->finishspecial = -1;
+        think->sector = sec;
+
+        addthinker(think);
+
+        return true;
+    case 36:
+    case 70:
+    case 71:
+    case 98:
+        if(sec->thinker)
+            return false;
+
+        think = calloc(1, sizeof(floorthink_t));
+        sec->thinker = think;
+
+        think->thinker.func = (thinkfunc_t) floorthink;
+        think->thinker.freefunc = (thinkfreefunc_t) floorthinkfree;
+        think->speed = 4.0 * 35.0;
+        think->direction = -1;
+        think->dest = level_gethighestneighborfloor(sec) + 8;
+        think->docrush = false;
+        think->dosound = true;
+        think->holdwhendone = false;
+        think->finishtex = NULL;
+        think->finishspecial = -1;
         think->sector = sec;
 
         addthinker(think);
@@ -794,47 +882,77 @@ static void special_switchtex(linedef_t* line, bool switchback)
 
 bool special_door(object_t* user, linedef_t* line, int special)
 {
-    int i;
-
-    sector_t *sec;
-    bool any, switchback;
-
     switch(special)
     {
     case 29:
-    case 103:
-        switchback = false;
-        break;
     case 42:
     case 61:
     case 63:
-        switchback = true;
-        break;
+    case 103:
+        return special_switch(user, line, special);
     default:
         assert(line->front && line->front->sector && line->back && line->back->sector && "door special on one-sided line");
         return special_applydoorspecial(user, line->back->sector, special);
     }
+}
+
+bool special_switch(object_t* user, linedef_t* line, int special)
+{
+    int i;
+
+    sector_t *sec, *front;
+    bool any, switchback;
+
+    switch(special)
+    {
+    case 42:
+    case 45:
+    case 60:
+    case 61:
+    case 62:
+    case 63:
+    case 64:
+    case 65:
+    case 66:
+    case 67:
+    case 68:
+    case 69:
+    case 70:
+        switchback = true;
+        break;
+    default:
+        switchback = false;
+        break;
+    }
+
+    front = line->front ? line->front->sector : NULL;
 
     any = false;
     for(i=0, sec=sectors; i<nsectors; i++, sec++)
     {
         if(sec->tag != line->tag)
             continue;
-        any = special_applydoorspecial(user, sec, special) || any;
+
+        switch(special)
+        {
+        case 21:
+        case 62:
+            any = special_plat(user, sec, special) || any;
+            break;
+        default:
+            any = special_applydoorspecial(user, sec, special) || special_applyfloorspecial(user, sec, special, front) || any;
+            break;
+        }
     }
-    
-    if(any)
-        special_switchtex(line, switchback);
-    
+
+    if(!any)
+        return false;
+
+    special_switchtex(line, switchback);
     if(!switchback)
         line->special = 0;
 
-    return any;
-}
-
-bool special_switch(object_t* user, linedef_t* line, int special)
-{
-    return special_door(user, line, special);
+    return true;
 }
 
 bool special_plat(object_t* user, sector_t* sec, int special)
@@ -879,35 +997,6 @@ bool special_plat(object_t* user, sector_t* sec, int special)
     think->sector = sec;
 
     sectorsound(sec, sfx_pstart);
-    addthinker(think);
-
-    return true;
-}
-
-bool special_floorlower(object_t* user, sector_t* sec, int special)
-{
-    floorthink_t *think;
-
-    if(sec->thinker)
-        return false;
-
-    think = calloc(1, sizeof(floorthink_t));
-    sec->thinker = think;
-
-    think->thinker.func = (thinkfunc_t) floorthink;
-    think->thinker.freefunc = (thinkfreefunc_t) floorthinkfree;
-    think->speed = 35.0;
-    switch(special)
-    {
-    case 36:
-        think->speed *= 4;
-        break;
-    default:
-        break;
-    }
-    think->bottom = level_gethighestneighborfloor(sec) + 8;
-    think->sector = sec;
-
     addthinker(think);
 
     return true;

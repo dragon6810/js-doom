@@ -78,6 +78,7 @@ extern color_t palettes[NUM_PAL][256];
 extern uint8_t invertedcolors[NUM_PAL][256];
 extern colormap_t *colormap;
 extern lumpinfo_t *skylump;
+extern int flatstart;
 
 void wad_load(const char* filename);
 lumpinfo_t* wad_findlump(const char* name, bool cache);

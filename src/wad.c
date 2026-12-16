@@ -19,6 +19,7 @@ colormap_t *colormap = NULL;
 lumpinfo_t *skylump = NULL;
 
 int sprstart, sprend;
+int flatstart = -1;
 
 void wad_loadcolormap(void)
 {
@@ -191,6 +192,8 @@ void wad_loadlumpinfos(int32_t nlump, int32_t loc)
             sprstart = i;
         else if(!strcmp(plump->name, "S_END") || !strcmp(plump->name, "SS_END"))
             sprend = i;
+        else if(!strcmp(plump->name, "F_START"))
+            flatstart = i;
 
         if(!strcmp(plump->name, "PLAYPAL"))
         {

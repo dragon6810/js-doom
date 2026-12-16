@@ -202,7 +202,7 @@ bool player_walkovercol(float x1, float y1, float x2, float y2, linedef_t* line,
     if(!line->special || !line->tag)
         return false;
 
-    if(level_trigger(curplayer->mobj, line->tag, line->special, level_lineside(line, x1, y1)))
+    if(level_trigger(curplayer->mobj, line->tag, line->special, line, level_lineside(line, x1, y1)))
         line->special = 0;
 
     return false;
@@ -327,6 +327,13 @@ void player_pickupcol(object_t* obj)
         if(!player_pickupwpn(WEAPON_ROCKET))
             return;
         sound = sfx_wpnup;
+        break;
+    case SPR_SOUL:
+        if(curplayer->mobj->info.health >= 200)
+            return;
+        curplayer->mobj->info.health += 100;
+        if(curplayer->mobj->info.health > 200)
+            curplayer->mobj->info.health = 200;
         break;
     default:
         return;
@@ -474,11 +481,27 @@ static bool usecol(float x1, float y1, float x2, float y2, linedef_t* line, floa
         case 103:
             special_door(usemobj, line, line->special);
             break;
+        case 14:
+        case 15:
+        case 18:
+        case 20:
         case 21:
+        case 23:
+        case 45:
+        case 55:
+        case 60:
         case 62:
-            for(i=0; i<nsectors; i++)
-                if(sectors[i].tag == line->tag)
-                    special_plat(usemobj, &sectors[i], line->special);
+        case 64:
+        case 65:
+        case 66:
+        case 67:
+        case 68:
+        case 69:
+        case 70:
+        case 71:
+        case 101:
+        case 102:
+            special_switch(usemobj, line, line->special);
             break;
         default:
             break;

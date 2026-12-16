@@ -677,22 +677,45 @@ float level_getlowestneighborceil(sector_t* sec)
 
 float level_getlowestneighborfloor(sector_t* sec)
 {
+    sector_t *chosen;
+
+    chosen = level_getlowestneighborfloorsec(sec);
+    return chosen ? chosen->floorheight : INFINITY;
+}
+
+sector_t* level_getlowestneighborfloorsec(sector_t* sec)
+{
     int i; 
 
     linedef_t *line;
+    sector_t *chosen;
     float floor;
 
-    floor = INFINITY;
+    // includes sec itself, like vanilla
+    floor = sec->floorheight;
+    chosen = sec;
     for(i=0; i<sec->nlines; i++)
     {
         line = sec->lines[i];
-        if(line->front && line->front->sector && line->front->sector != sec)
-            floor = MIN(floor, line->front->sector->floorheight);
-        if(line->back && line->back->sector && line->back->sector != sec)
-            floor = MIN(floor, line->back->sector->floorheight);
+        if(line->front 
+        && line->front->sector 
+        && line->front->sector != sec
+        && line->front->sector->floorheight < floor)
+        {
+            floor = line->front->sector->floorheight;
+            chosen = line->front->sector;
+        }
+        if(line->back
+        && line->back->sector
+        && line->back->sector != sec
+        && line->back->sector->floorheight < floor)
+        {
+            floor = line->back->sector->floorheight;
+            chosen = line->back->sector;
+        }
     }
 
-    return floor;
+    return chosen;
 }
 
 float level_gethighestneighborfloor(sector_t* sec)
@@ -752,13 +775,13 @@ sector_t* level_getnexthighestneighborfloor(sector_t* sec)
         if(line->front && line->front->sector && line->front->sector != sec && line->front->sector->floorheight > sec->floorheight)
         {
             if(line->front->sector->floorheight < floor)
-                chosen = sec;
+                chosen = line->front->sector;
             floor = MIN(floor, line->front->sector->floorheight);
         }
         if(line->back && line->back->sector && line->back->sector != sec && line->back->sector->floorheight > sec->floorheight)
         {
             if(line->back->sector->floorheight < floor)
-                chosen = sec;
+                chosen = line->back->sector;
             floor = MIN(floor, line->back->sector->floorheight);
         }
     }
@@ -995,7 +1018,7 @@ void level_addmobjthinker(object_t* obj)
     addthinker(obj->thinker);
 }
 
-bool level_trigger(object_t* user, int sectag, int special, bool frombehind)
+bool level_trigger(object_t* user, int sectag, int special, linedef_t* triggerline, bool frombehind)
 {
     int i;
     sector_t *sec;
@@ -1020,8 +1043,27 @@ bool level_trigger(object_t* user, int sectag, int special, bool frombehind)
         case 90:
             special_applydoorspecial(user, sec, special);
             break;
+        case 5:
+        case 19:
+        case 22:
+        case 30:
         case 36:
-            special_floorlower(user, sec, special);
+        case 37:
+        case 38:
+        case 56:
+        case 58:
+        case 59:
+        case 82:
+        case 83:
+        case 84:
+        case 91:
+        case 92:
+        case 93:
+        case 94:
+        case 95:
+        case 96:
+        case 98:
+            special_applyfloorspecial(user, sec, special, triggerline && triggerline->front ? triggerline->front->sector : NULL);
             break;
         case 39:
             special_teleport(user, sec, special, frombehind);
@@ -1042,7 +1084,18 @@ bool level_trigger(object_t* user, int sectag, int special, bool frombehind)
     case 2:
     case 3:
     case 4:
+    case 5:
     case 16:
+    case 19:
+    case 22:
+    case 30:
+    case 36:
+    case 37:
+    case 38:
+    case 39:
+    case 56:
+    case 58:
+    case 59:
     case 108:
     case 109:
     case 110:

@@ -91,6 +91,8 @@ void server_filldummygs(void)
     {
         dummystate.sectorinfos[i].ceilheight = sectors[i].ceilheight;
         dummystate.sectorinfos[i].floorheight = sectors[i].floorheight;
+        dummystate.sectorinfos[i].floortex = sectors[i].floortex ? sectors[i].floortex - lumps - flatstart : 0;
+        dummystate.sectorinfos[i].special = sectors[i].special;
     }
 
     for(i=0; i<nsidedefs; i++)

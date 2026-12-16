@@ -95,6 +95,8 @@ void interpsectors(float abstime)
     {
         sectors[i].floorheight = LERP(oldgs.sectorinfos[i].floorheight, newgs.sectorinfos[i].floorheight, t);
         sectors[i].ceilheight = LERP(oldgs.sectorinfos[i].ceilheight, newgs.sectorinfos[i].ceilheight, t);
+        sectors[i].floortex = newgs.sectorinfos[i].floortex ? newgs.sectorinfos[i].floortex + lumps + flatstart : NULL;
+        sectors[i].special = newgs.sectorinfos[i].special;
     }
 }
 
