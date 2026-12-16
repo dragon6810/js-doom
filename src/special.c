@@ -1092,6 +1092,12 @@ bool special_switch(object_t* user, linedef_t* line, int special)
 
         switch(special)
         {
+        case 7:
+            any = special_applystairspecial(user, sec, special) || any;
+            break;
+        case 9:
+            any = special_applydonutspecial(user, sec, special) || any;
+            break;
         case 21:
         case 62:
             any = special_plat(user, sec, special) || any;

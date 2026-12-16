@@ -457,8 +457,6 @@ object_t *usemobj;
 
 static bool usecol(float x1, float y1, float x2, float y2, linedef_t* line, float t)
 {
-    int i;
-
     float top, bottom;
     int side;
 
@@ -499,21 +497,11 @@ static bool usecol(float x1, float y1, float x2, float y2, linedef_t* line, floa
         case 69:
         case 70:
         case 71:
+        case 7:
+        case 9:
         case 101:
         case 102:
             special_switch(usemobj, line, line->special);
-            break;
-        case 7:
-            for(i=0; i<nsectors; i++)
-                if(sectors[i].tag == line->tag)
-                    special_applystairspecial(usemobj, &sectors[i], line->special);
-            line->special = 0;
-            break;
-        case 9:
-            for(i=0; i<nsectors; i++)
-                if(sectors[i].tag == line->tag)
-                    special_applydonutspecial(usemobj, &sectors[i], line->special);
-            line->special = 0;
             break;
         default:
             break;

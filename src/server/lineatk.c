@@ -1,8 +1,15 @@
 #include "lineatk.h"
 
+#include <string.h>
+
+#include "rand.h"
 #include "special.h"
+#include "wad.h"
+
+#define MELEERANGE 64
 
 float linez;
+float atkx1, atky1, atkx2, atky2;
 float topslope, botslope;
 float lineslope;
 float aimdst;
@@ -97,11 +104,47 @@ float lineatk_findslope(object_t* mobj, angle_t ang)
     return lineslope;
 }
 
+static void spawnhitfx(mobjtype_t type, statenum_t state, float t, float backoff)
+{
+    int edict;
+    object_t *mobj;
+    float frac;
+
+    edict = level_findnewedict();
+    if(edict < 0)
+        return;
+    mobj = &mobjs[edict];
+
+    // back off so it doesn't spawn inside the wall or thing
+    frac = t - backoff / aimdst;
+
+    memset(mobj, 0, sizeof(object_t));
+    mobj->info.exists = true;
+    mobj->info.type = type;
+    mobj->info.x = LERP(atkx1, atkx2, frac);
+    mobj->info.y = LERP(atky1, atky2, frac);
+    mobj->info.z = linez + lineslope * frac * aimdst + (prand() - prand()) / 64.0;
+    mobj->info.attacker = -1;
+    mobj->info.health = mobjinfo[type].spawnhealth;
+    mobj->info.flags = mobjinfo[type].flags;
+    mobj->info.height = mobjinfo[type].height;
+    mobj->info.state = state;
+    mobj->info.zvel = (type == MT_BLOOD ? 2 : 1) * 35.0;
+
+    level_placemobj(mobj);
+    level_addmobjthinker(mobj);
+}
+
+static void spawnpuff(float t, float backoff)
+{
+    spawnhitfx(MT_PUFF, aimdst <= MELEERANGE ? S_PUFF3 : mobjinfo[MT_PUFF].spawnstate, t, backoff);
+}
+
 static bool atklinecol(float x1, float y1, float x2, float y2, linedef_t* line, float t)
 {
     int i;
 
-    float dist, bottom, top, lbotslope, ltopslope;
+    float dist, bottom, top, lbotslope, ltopslope, z;
 
     dist = t * aimdst;
 
@@ -130,6 +173,18 @@ static bool atklinecol(float x1, float y1, float x2, float y2, linedef_t* line, 
             line->special = 0;
             break;
         }
+
+        // no puff on sky
+        z = linez + lineslope * dist;
+        if(line->front && line->front->sector && line->front->sector->ceiltex == skylump)
+        {
+            if(z > line->front->sector->ceilheight)
+                return true;
+            if(line->back && line->back->sector && line->back->sector->ceiltex == skylump)
+                return true;
+        }
+
+        spawnpuff(t, 4);
         return true;
     }
 
@@ -164,6 +219,15 @@ static bool atkmobjcol(float x1, float y1, float x2, float y2, object_t* mobj, f
     if(mtopslope < lineslope)
         return false;
 
+    if(mobj->info.flags & MF_NOBLOOD)
+        spawnpuff(t, 10);
+    else if(linedmg < 9)
+        spawnhitfx(MT_BLOOD, S_BLOOD3, t, 10);
+    else if(linedmg <= 12)
+        spawnhitfx(MT_BLOOD, S_BLOOD2, t, 10);
+    else
+        spawnhitfx(MT_BLOOD, mobjinfo[MT_BLOOD].spawnstate, t, 10);
+
     dealtdamage = true;
     level_damagemobj(mobj, linedmg, atkmobj, atkmobj);
     return true;
@@ -180,12 +244,16 @@ bool lineatk(int dmg, object_t* mobj, angle_t ang, float dist, float slope)
     cosang = ANGCOS(ang);
     sinang = ANGSIN(ang);
 
-    aimdst = 1024;
+    aimdst = dist;
 
     x1 = mobj->info.x;
     y1 = mobj->info.y;
     x2 = x1 + cosang * aimdst;
     y2 = y1 + sinang * aimdst;
+    atkx1 = x1;
+    atky1 = y1;
+    atkx2 = x2;
+    atky2 = y2;
 
     linez = mobj->info.z + (mobjinfo[mobj->info.type].height / 2.0) + 8;
     lineslope = slope;
