@@ -23,11 +23,13 @@ static menuel_t mainmenuels[] =
 };
 static menu_t mainmenu = { 2, &mainmenuels, 0 };
 
-static char connaddr[22] = "localhost";
+#define CONNADDR_MAX 63
+
+static char connaddr[CONNADDR_MAX+1] = "localhost";
 static menuel_t connmenuels[] = 
 {
     { .x = 160, .y = 80, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = PLAYER_MAXNAME, .textbox.text = player.name },
-    { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = 21, .textbox.text = connaddr },
+    { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = CONNADDR_MAX, .textbox.text = connaddr },
     { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = mainmenu_connconncallback },
 };
 static menu_t connmenu = { 3, &connmenuels, 0 };
@@ -49,35 +51,24 @@ void mainmenu_doconnect(const char* host, int port)
 
 void mainmenu_connconncallback(void)
 {
-    char *str, *colon;
+    char *colon;
     int port;
-    char addr[16] = {};
-    char portstr[6] = {};
+    char addr[CONNADDR_MAX+1];
 
-    str = connmenu.els[1].textbox.text;
-
-    // isn't there a string splitting function for this in c or something
-    for(colon=str; *colon; colon++)
-        if(*colon == ':')
-            break;
+    strcpy(addr, connmenu.els[1].textbox.text);
 
     port = 8080;
-    if(*colon)
+    colon = strchr(addr, ':');
+    if(colon)
     {
-        if(colon - str > 15)
+        *colon = 0;
+        port = atoi(colon + 1);
+        if(port <= 0 || port > 65535)
             return;
-        strncpy(addr, str, colon - str);
-        if(strlen(str) - (colon-str+1) > 5)
-            return;
-        strncpy(portstr, colon + 1, strlen(str) - (colon-str+1));
-        port = atoi(portstr);
     }
-    else
-    {
-        if(strlen(str) > 15)
-            return;
-        strncpy(addr, str, 15);
-    }
+
+    if(!addr[0])
+        return;
 
     mainmenu_doconnect(addr, port);
 }
