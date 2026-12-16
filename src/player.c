@@ -21,6 +21,7 @@ typedef struct
     player_t *player;
     float lastdamage;
     bool wasonnukage;
+    float sawidletime;
 } playerthink_t;
 
 float pviewheight = VIEWHEIGHT, deltaviewheight = 0;
@@ -58,6 +59,21 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
     }
 
     curwpnplayer = thinker->player;
+
+    if(!thinker->player->dumb
+    && thinker->player->mobj
+    && thinker->player->info.weapon.cur == WEAPON_SAW
+    && thinker->player->info.weapon.state == S_SAW)
+    {
+        thinker->sawidletime -= frametime;
+        if(thinker->sawidletime <= 0)
+        {
+            snd_queueedict(sfx_sawidl, thinker->player->mobj - mobjs);
+            thinker->sawidletime += 8.0 / 35.0;
+        }
+    }
+    else
+        thinker->sawidletime = 0;
 
     if(curwpnplayer->mobj && !curwpnplayer->mobj->info.health 
     && curwpnplayer->info.weapon.state != wpndefs[curwpnplayer->info.weapon.cur].downst)
@@ -333,6 +349,11 @@ void player_pickupcol(object_t* obj)
         break;
     case SPR_LAUN:
         if(!player_pickupwpn(WEAPON_ROCKET))
+            return;
+        sound = sfx_wpnup;
+        break;
+    case SPR_CSAW:
+        if(!player_pickupwpn(WEAPON_SAW))
             return;
         sound = sfx_wpnup;
         break;

@@ -17,6 +17,8 @@ float flashtime = 0;
 bool weaponprediction = false;
 
 static statenum_t lastfiredstate = S_NULL;
+static statenum_t readyanim = S_NULL;
+static float readytime = 0;
 
 void A_Light0(void)
 {
@@ -44,6 +46,7 @@ static void setflash(statenum_t state)
 void visweapon_draw(float progtime)
 {
     int sectorlight, level;
+    statenum_t drawstate;
     lumpinfo_t *lump;
     float bob, xoffs, yoffs;
     angle_t angle;
@@ -69,7 +72,8 @@ void visweapon_draw(float progtime)
     if(player.mobj->info.flags & MF_SHADOW)
         dofuzz = player.info.shadowtime * 35.0 > 128 || (int) (player.info.shadowtime * 35.0) & 8;
 
-    lump = &lumps[sprites[states[player.info.weapon.state].sprite].frames[states[player.info.weapon.state].frame&0x7FFF].rotlumps[0]];
+    drawstate = readyanim != S_NULL ? readyanim : player.info.weapon.state;
+    lump = &lumps[sprites[states[drawstate].sprite].frames[states[drawstate].frame&0x7FFF].rotlumps[0]];
     wad_cache(lump);
     draw_scaledpic(lump->cache, NULL, scalemap[sectorlight][SCALEBANDS-1], FLOATTOFIXED(xoffs), FLOATTOFIXED(yoffs));
 
@@ -90,6 +94,23 @@ void visweapon_tick(float ft)
         lastfiredstate = S_NULL;
     else if(refiring && player.info.weapon.state == def->firest && !states[def->firest].action)
         lastfiredstate = S_NULL;
+
+    if(player.info.weapon.state == def->readyst)
+    {
+        if(readyanim == S_NULL || states[readyanim].sprite != states[def->readyst].sprite)
+        {
+            readyanim = def->readyst;
+            readytime = 0;
+        }
+        readytime += ft;
+        while(states[readyanim].tics > 0 && readytime >= states[readyanim].tics / 35.0)
+        {
+            readytime -= states[readyanim].tics / 35.0;
+            readyanim = states[readyanim].nextstate;
+        }
+    }
+    else
+        readyanim = S_NULL;
 
     if(flashstate != S_NULL && !weaponprediction)
     {
@@ -122,6 +143,53 @@ void A_Punch()
     if(lastfiredstate == player.info.weapon.state)
         return;
     lastfiredstate = player.info.weapon.state;
+}
+
+void A_Saw()
+{
+    angle_t angle;
+
+    angle = player.mobj->info.angle;
+    lineatk_findslope(player.mobj, player.mobj->info.angle);
+
+    if(lineatkobj)
+    {
+        angle = ANGATAN2(lineatkobj->info.y - player.mobj->info.y, lineatkobj->info.x - player.mobj->info.x);
+        if(angle - player.mobj->info.angle > ANG180)
+        {
+            if(angle - player.mobj->info.angle < -ANG90 / 20)
+                angle = angle + ANG90 / 21;
+            else
+                angle = player.mobj->info.angle - ANG90 / 20;
+        }
+        else
+        {
+            if(angle - player.mobj->info.angle > ANG90 / 20)
+                angle = angle - ANG90 / 21;
+            else
+                angle = player.mobj->info.angle + ANG90 / 20;
+        }
+
+        player.mobj->info.angle = angle;
+
+        level_mobjheights(player.mobj);
+        if(player.mobj->info.z <= mobjfloorheight)
+        {
+            player.mobj->info.xvel += ANGCOS(angle) * 3.125 * 35.0;
+            player.mobj->info.yvel += ANGSIN(angle) * 3.125 * 35.0;
+        }
+    }
+
+    if(weaponprediction)
+        return;
+    if(lastfiredstate == player.info.weapon.state)
+        return;
+    lastfiredstate = player.info.weapon.state;
+
+    if(lineatkobj)
+        snd_playsoundedict(sfx_sawhit, serverconn.edict);
+    else
+        snd_playsoundedict(sfx_sawful, serverconn.edict);
 }
 
 void A_FirePistol()

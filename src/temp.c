@@ -7,7 +7,6 @@ void A_OpenShotgun2() {}
 void A_LoadShotgun2() {}
 void A_CloseShotgun2() {}
 void A_GunFlash() {}
-void A_Saw() {}
 void A_FirePlasma() {}
 void A_BFGsound() {}
 void A_FireBFG() {}

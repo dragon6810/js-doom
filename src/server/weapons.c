@@ -53,6 +53,7 @@ void A_Punch(void)
         if(i >= MAX_CLIENT)
             return;
         angle = ANGATAN2(lineatkobj->info.y - curwpnplayer->mobj->info.y, lineatkobj->info.x - curwpnplayer->mobj->info.x);
+        curwpnplayer->mobj->info.angle = angle;
         netbuf_init(&buf);
         netbuf_writeu8(&buf, SVC_SETANGLE);
         netbuf_writeu32(&buf, angle);
@@ -60,6 +61,70 @@ void A_Punch(void)
         netbuf_free(&buf);
 
         snd_queueedict(sfx_punch, lineatkobj - mobjs);
+    }
+}
+
+void A_Saw(void)
+{
+    int i;
+
+    int edict;
+    float slope;
+    angle_t angle;
+    netbuf_t buf;
+
+    if(!curwpnplayer || !curwpnplayer->mobj)
+        return;
+
+    edict = (int)(curwpnplayer->mobj - mobjs);
+    level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK2);
+
+    angle = curwpnplayer->mobj->info.angle;
+    angle += ((prand() - prand()) << 18);
+    slope = lineatk_findslope(curwpnplayer->mobj, curwpnplayer->mobj->info.angle);
+    lineatk(2 * (prand() % 10 + 1), curwpnplayer->mobj, angle, 65, slope);
+
+    if(lineatkobj)
+    {
+        angle = ANGATAN2(lineatkobj->info.y - curwpnplayer->mobj->info.y, lineatkobj->info.x - curwpnplayer->mobj->info.x);
+        if(angle - curwpnplayer->mobj->info.angle > ANG180)
+        {
+            if(angle - curwpnplayer->mobj->info.angle < -ANG90 / 20)
+                angle = angle + ANG90 / 21;
+            else
+                angle = curwpnplayer->mobj->info.angle - ANG90 / 20;
+        }
+        else
+        {
+            if(angle - curwpnplayer->mobj->info.angle > ANG90 / 20)
+                angle = angle - ANG90 / 21;
+            else
+                angle = curwpnplayer->mobj->info.angle + ANG90 / 20;
+        }
+        for(i=0; i<MAX_CLIENT; i++)
+            if(clients[i].state != CLSTATE_DC && &clients[i].player == curwpnplayer)
+                break;
+        if(i >= MAX_CLIENT)
+            return;
+        curwpnplayer->mobj->info.angle = angle;
+        netbuf_init(&buf);
+        netbuf_writeu8(&buf, SVC_SETANGLE);
+        netbuf_writeu32(&buf, angle);
+        netchan_queue(&clients[i].chan, &buf);
+        netbuf_free(&buf);
+
+        snd_queueedict(sfx_sawhit, curwpnplayer->mobj - mobjs);
+
+        level_mobjheights(curwpnplayer->mobj);
+        if(curwpnplayer->mobj->info.z <= mobjfloorheight)
+        {
+            curwpnplayer->mobj->info.xvel += ANGCOS(angle) * 3.125 * 35.0;
+            curwpnplayer->mobj->info.yvel += ANGSIN(angle) * 3.125 * 35.0;
+        }
+    }
+    else
+    {
+        snd_queueedict(sfx_sawful, curwpnplayer->mobj - mobjs);
     }
 }
 

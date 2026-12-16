@@ -326,7 +326,7 @@ static void* recvsound(void* buf, void* curpos, int len)
         curpos += 2;
         if(netpacketfull)
             return NULL;
-        if(edict == serverconn.edict && (sfxid == sfx_pistol || sfxid == sfx_shotgn))
+        if(edict == serverconn.edict && (sfxid == sfx_pistol || sfxid == sfx_shotgn || sfxid == sfx_sawhit || sfxid == sfx_sawful))
             return curpos;
 
         snd_playsoundedict(sfxid, edict);

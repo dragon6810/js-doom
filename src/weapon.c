@@ -2,6 +2,7 @@
 
 #include "doommath.h"
 #include "player.h"
+#include "snd.h"
 
 // 128 pixels, 6 pixels/tic, 35 tics/second
 #define RAISETIME (64.0/105.0)
@@ -71,6 +72,8 @@ void weapon_tickstate(wpnst_t* state, float ft)
                 state->pend = WEAPON_NONE;
                 state->state = wpndefs[state->cur].upst;
                 state->time = RAISETIME;
+                if(state->cur == WEAPON_SAW)
+                    snd_queueedict(sfx_sawup, curwpnplayer->mobj - mobjs);
             }
             else
             {
