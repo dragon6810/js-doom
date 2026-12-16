@@ -635,6 +635,26 @@ ssector_t* level_getpointssector(float x, float y)
     return &ssectors[nodenum & 0x7FFF];
 }
 
+float level_getlowestneighborceilinclusive(sector_t* sec)
+{
+    int i;
+
+    linedef_t *line;
+    float ceil;
+
+    ceil = INFINITY;
+    for(i=0; i<sec->nlines; i++)
+    {
+        line = sec->lines[i];
+        if(line->front)
+            ceil = MIN(ceil, line->front->sector->ceilheight);
+        if(line->back)
+            ceil = MIN(ceil, line->back->sector->ceilheight);
+    }
+
+    return ceil;
+}
+
 float level_getlowestneighborceil(sector_t* sec)
 {
     int i;
@@ -694,6 +714,58 @@ float level_gethighestneighborfloor(sector_t* sec)
 
     return floor;
 }
+
+float level_getlowestbottomtex(sector_t* sec)
+{
+    int i;
+
+    linedef_t *line;
+    float lowest;
+
+    lowest = INFINITY;
+    for(i=0; i<sec->nlines; i++)
+    {
+        line = sec->lines[i];
+        if(line->front->lower)
+            lowest = MIN(lowest, line->front->lower->h);
+        if(line->back->lower)
+            lowest = MIN(lowest, line->back->lower->h);
+    }
+
+    return lowest;
+}
+
+sector_t* level_getnexthighestneighborfloor(sector_t* sec)
+{
+    int i; 
+
+    linedef_t *line;
+    sector_t *chosen;
+    float floor;
+
+    floor = INFINITY;
+    chosen = sec;
+
+    for(i=0; i<sec->nlines; i++)
+    {
+        line = sec->lines[i];
+        if(line->front && line->front->sector && line->front->sector != sec && line->front->sector->floorheight > sec->floorheight)
+        {
+            if(line->front->sector->floorheight < floor)
+                chosen = sec;
+            floor = MIN(floor, line->front->sector->floorheight);
+        }
+        if(line->back && line->back->sector && line->back->sector != sec && line->back->sector->floorheight > sec->floorheight)
+        {
+            if(line->back->sector->floorheight < floor)
+                chosen = sec;
+            floor = MIN(floor, line->back->sector->floorheight);
+        }
+    }
+
+    return chosen;
+}
+
 
 float level_linelower(linedef_t* line)
 {
