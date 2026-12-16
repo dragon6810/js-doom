@@ -32,6 +32,7 @@ int frameindex = 0;
 
 uint8_t *scalemap[LIGHTLEVELS][SCALEBANDS];
 uint8_t *zmap[LIGHTLEVELS][ZBANDS];
+int muzzlelight = 0;
 
 typedef struct
 {
@@ -232,7 +233,7 @@ void render_maskedseg(drawseg_t* seg, int x1, int x2, fixed_t maxscale)
 
     halfyfrac = FLOATTOFIXED(halfy);
 
-    baselight = seg->seg->frontside->sector->light >> LIGHTSHIFT;
+    baselight = (seg->seg->frontside->sector->light >> LIGHTSHIFT) + muzzlelight;
     if(seg->seg->v1->y == seg->seg->v2->y)
         baselight--;
     else if(seg->seg->v1->x == seg->seg->v2->x)
@@ -902,7 +903,7 @@ void render_segrange(int x1, int x2, seg_t* seg)
         midtexmid = 0;
     midtexmid += portaltop - viewzfrac + FLOATTOFIXED(seg->frontside->yoffs);
 
-    sectorlight = baselight = seg->frontside->sector->light >> LIGHTSHIFT;
+    sectorlight = baselight = (seg->frontside->sector->light >> LIGHTSHIFT) + muzzlelight;
     if(seg->v1->y == seg->v2->y)
         baselight--;
     else if(seg->v1->x == seg->v2->x)
@@ -1353,7 +1354,7 @@ bool render_visthinginfo(object_t* mobj, visthing_t* visthing)
     else
     {
         lightindex = CLAMP(FIXEDTOFLOAT(visthing->scale * 16) * 320.0 / screenwidth, 0, SCALEBANDS - 1);
-        visthing->colormap = scalemap[mobj->ssector->sector->light >> LIGHTSHIFT][lightindex];
+        visthing->colormap = scalemap[CLAMP((mobj->ssector->sector->light >> LIGHTSHIFT) + muzzlelight, 0, LIGHTLEVELS - 1)][lightindex];
     }
 
     sprite = &sprites[states[mobj->info.state].sprite];

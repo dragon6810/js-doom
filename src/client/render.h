@@ -18,6 +18,7 @@ extern angle_t viewangle;
 extern int rectheight;
 
 extern uint8_t *scalemap[LIGHTLEVELS][SCALEBANDS];
+extern int muzzlelight;
 
 void render_init(void);
 void render(float progtime);

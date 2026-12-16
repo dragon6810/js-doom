@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "move.h"
+#include "light.h"
 #include "player.h"
 #include "rand.h"
 #include "snd.h"
@@ -1545,6 +1546,8 @@ void level_loadblockmap(lumpinfo_t* header)
 
 void level_load(int e, int m)
 {
+    int i;
+
     char levelname[5];
     lumpinfo_t *lump;
 
@@ -1586,6 +1589,9 @@ void level_load(int e, int m)
 
     levelskytex = tex_find(episodeskies[level_episode - 1]);
 
+    for(i=0; i<nsectors; i++)
+        light_sector(&sectors[i]);
+
     printf("loaded %s\n", levelname);
 }
 
@@ -1594,6 +1600,7 @@ void level_unload(void)
     int i;
 
     special_unload();
+    light_unload();
 
     for(i=0; i<=mobjmax; i++)
         if(mobjs[i].thinker)

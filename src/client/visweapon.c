@@ -17,6 +17,29 @@ bool weaponprediction = false;
 
 static statenum_t lastfiredstate = S_NULL;
 
+void A_Light0(void)
+{
+    muzzlelight = 0;
+}
+
+void A_Light1(void)
+{
+    muzzlelight = 1;
+}
+
+void A_Light2(void)
+{
+    muzzlelight = 2;
+}
+
+static void setflash(statenum_t state)
+{
+    flashstate = state;
+    flashtime = 0;
+    if(flashstate != S_NULL && states[flashstate].action)
+        states[flashstate].action();
+}
+
 void visweapon_draw(float progtime)
 {
     int sectorlight, level;
@@ -31,7 +54,7 @@ void visweapon_draw(float progtime)
     sectorlight = 15;
     if(player.mobj->ssector)
     {
-        sectorlight = player.mobj->ssector->sector->light >> LIGHTSHIFT;
+        sectorlight = (player.mobj->ssector->sector->light >> LIGHTSHIFT) + muzzlelight;
         sectorlight = CLAMP(sectorlight, 0, LIGHTLEVELS - 1);
     }
 
@@ -74,6 +97,8 @@ void visweapon_tick(float ft)
         {
             flashtime -= states[flashstate].tics / 35.0;
             flashstate = states[flashstate].nextstate;
+            if(flashstate != S_NULL && states[flashstate].action)
+                states[flashstate].action();
         }
     }
 }
@@ -95,8 +120,7 @@ void A_FirePistol()
         return;
     lastfiredstate = player.info.weapon.state;
 
-    flashstate = S_PISTOLFLASH;
-    flashtime = 0;
+    setflash(S_PISTOLFLASH);
     snd_playsoundedict(sfx_pistol, serverconn.edict);
 
     curwpnplayer->info.ammo[wpndefs[WEAPON_PIST].ammo]--;
@@ -110,8 +134,7 @@ void A_FireShotgun()
         return;
     lastfiredstate = player.info.weapon.state;
 
-    flashstate = S_SGUNFLASH1;
-    flashtime = 0;
+    setflash(S_SGUNFLASH1);
     snd_playsoundedict(sfx_shotgn, serverconn.edict);
 
     curwpnplayer->info.ammo[wpndefs[WEAPON_SHOT].ammo]--;
@@ -125,8 +148,7 @@ void A_FireCGun()
         return;
     lastfiredstate = player.info.weapon.state;
 
-    flashstate = S_CHAINFLASH1 + player.info.weapon.state - S_CHAIN1;
-    flashtime = 0;
+    setflash(S_CHAINFLASH1 + player.info.weapon.state - S_CHAIN1);
     snd_playsoundedict(sfx_pistol, serverconn.edict);
 
     curwpnplayer->info.ammo[wpndefs[WEAPON_CHAIN].ammo]--;
@@ -140,8 +162,7 @@ void A_FireMissile()
         return;
     lastfiredstate = player.info.weapon.state;
 
-    flashstate = S_MISSILEFLASH1;
-    flashtime = 0;
+    setflash(S_MISSILEFLASH1);
     snd_playsoundedict(sfx_rlaunc, serverconn.edict);
 
     curwpnplayer->info.ammo[wpndefs[WEAPON_ROCKET].ammo]--;

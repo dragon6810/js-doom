@@ -9,6 +9,21 @@
 #include "rand.h"
 #include "snd.h"
 
+void A_Light0(void)
+{
+    
+}
+
+void A_Light1(void)
+{
+
+}
+
+void A_Light2(void)
+{
+
+}
+
 void A_Punch(void)
 {
     int edict;
