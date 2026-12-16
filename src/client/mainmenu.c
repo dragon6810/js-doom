@@ -23,9 +23,9 @@ static menuel_t mainmenuels[] =
 };
 static menu_t mainmenu = { 2, &mainmenuels, 0 };
 
-#define CONNADDR_MAX 63
+#define CONNADDR_MAX 24
 
-static char connaddr[CONNADDR_MAX+1] = "localhost";
+static char connaddr[CONNADDR_MAX+1] = "deadbird.software";
 static menuel_t connmenuels[] = 
 {
     { .x = 160, .y = 80, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = PLAYER_MAXNAME, .textbox.text = player.name },
