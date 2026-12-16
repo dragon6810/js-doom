@@ -6,6 +6,22 @@
 uint8_t transtbls[NUM_MC][256];
 uint8_t inverted[256];
 screen_t *drawscreen = NULL;
+bool dofuzz = false;
+unsigned int curfuzz = 0;
+
+#define FUZZTABLE 50
+#define FUZZOFF 1
+
+int fuzzoffset[FUZZTABLE] =
+{
+    FUZZOFF,-FUZZOFF,FUZZOFF,-FUZZOFF,FUZZOFF,FUZZOFF,-FUZZOFF,
+    FUZZOFF,FUZZOFF,-FUZZOFF,FUZZOFF,FUZZOFF,FUZZOFF,-FUZZOFF,
+    FUZZOFF,FUZZOFF,FUZZOFF,-FUZZOFF,-FUZZOFF,-FUZZOFF,-FUZZOFF,
+    FUZZOFF,-FUZZOFF,-FUZZOFF,FUZZOFF,FUZZOFF,FUZZOFF,FUZZOFF,-FUZZOFF,
+    FUZZOFF,-FUZZOFF,FUZZOFF,FUZZOFF,-FUZZOFF,-FUZZOFF,FUZZOFF,
+    FUZZOFF,-FUZZOFF,-FUZZOFF,-FUZZOFF,-FUZZOFF,FUZZOFF,FUZZOFF,
+    FUZZOFF,FUZZOFF,-FUZZOFF,FUZZOFF,FUZZOFF,-FUZZOFF,FUZZOFF
+};
 
 static void draw_remaprange(uint8_t* tbl, int dst, int dstlen, int src, int srclen)
 {
@@ -117,12 +133,28 @@ void draw_scaledpic(pic_t* pic, uint8_t* trans, uint8_t* colmap, fixed_t x, fixe
     }
 }
 
+static void draw_fuzzcolumn(int x, int y1, int y2)
+{
+    int y, dest;
+
+    if(y1 < 1)
+        y1 = 1;
+    if(y2 > drawscreen->h - 2)
+        y2 = drawscreen->h - 2;
+    if(y2 < y1)
+        return;
+
+    for(y=y1, dest=y1*drawscreen->w+x; y<=y2; y++, dest+=drawscreen->w)
+        drawscreen->pixels[dest] 
+        = colormap->maps[6][drawscreen->pixels[dest + fuzzoffset[curfuzz++ % FUZZTABLE] * drawscreen->w]];
+}
+
 void draw_postcolumn(post_t* post, uint8_t* map, int x, int y1, int y2, fixed_t texmid, fixed_t iscale, fixed_t scale)
 {
     int y;
 
     int screeny;
-    fixed_t tfrac, startfrac, lenfrac, posttop, halfyfrac;
+    fixed_t tfrac, startfrac, lenfrac, posttop, postbottom, halfyfrac;
     fixed_t y1frac, y2frac;
     int dst;
 
@@ -139,6 +171,7 @@ void draw_postcolumn(post_t* post, uint8_t* map, int x, int y1, int y2, fixed_t 
         posttop = fixedmul(startfrac - texmid, scale) + halfyfrac - (drawscreen->y << FIXEDSHIFT);
         if(posttop > y2frac)
             break;
+        postbottom = posttop + fixedmul(lenfrac, scale);
 
         if(posttop < y1frac)
         {
@@ -152,12 +185,19 @@ void draw_postcolumn(post_t* post, uint8_t* map, int x, int y1, int y2, fixed_t 
             tfrac = fixedmul((y << FIXEDSHIFT) - posttop, iscale);
         }
 
-        for(dst=y*drawscreen->w+x; ; tfrac+=iscale, y++, dst+=drawscreen->w)
+        if(dofuzz)
         {
-            if(tfrac >= lenfrac || y > y2)
-                break;
+            draw_fuzzcolumn(x, y, MIN(((postbottom + FIXEDUNIT - 1) >> FIXEDSHIFT) - 1, y2));
+        }
+        else
+        {
+            for(dst=y*drawscreen->w+x; ; tfrac+=iscale, y++, dst+=drawscreen->w)
+            {
+                if(tfrac >= lenfrac || y > y2)
+                    break;
 
-            drawscreen->pixels[dst] = map[post->payload[tfrac >> FIXEDSHIFT]];
+                drawscreen->pixels[dst] = map[post->payload[tfrac >> FIXEDSHIFT]];
+            }
         }
 
         post = (post_t*) (((uint8_t*) post) + sizeof(post_t) + post->len + 1);

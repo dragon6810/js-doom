@@ -31,6 +31,7 @@ typedef struct
     int ammo[NUM_AMMO];
     int frags;
     wpnst_t weapon;
+    float shadowtime; // 0 if shadow is off, otherwise countdown in seconds
 } playerinfo_t;
 
 typedef struct

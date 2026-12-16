@@ -49,6 +49,14 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
     angle_t targetangle;
     object_t *attacker;
 
+    if(!thinker->player->dumb)
+        thinker->player->info.shadowtime -= frametime;
+    if(thinker->player->info.shadowtime < 0)
+    {
+        thinker->player->info.shadowtime = 0;
+        thinker->player->mobj->info.flags &= ~MF_SHADOW;
+    }
+
     curwpnplayer = thinker->player;
 
     if(curwpnplayer->mobj && !curwpnplayer->mobj->info.health 
@@ -334,6 +342,10 @@ void player_pickupcol(object_t* obj)
         curplayer->mobj->info.health += 100;
         if(curplayer->mobj->info.health > 200)
             curplayer->mobj->info.health = 200;
+        break;
+    case SPR_PINS:
+        curplayer->info.shadowtime = 60;
+        curplayer->mobj->info.flags |= MF_SHADOW;
         break;
     default:
         return;

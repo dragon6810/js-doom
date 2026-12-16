@@ -47,6 +47,7 @@ typedef struct visthing_s
     int x;
     int y;
     mc_e color;
+    bool shadow;
 
     char name[PLAYER_MAXNAME+1];
 
@@ -384,6 +385,8 @@ void render_drawthing(visthing_t* thing)
         x = 0;
     }
 
+    dofuzz = thing->shadow;
+
     for(; x<thing->x+w&&x<screenwidth; x++, s+=sstep)
     {
         y1 = MAX(thing->y, visthingtop[x]);
@@ -392,7 +395,7 @@ void render_drawthing(visthing_t* thing)
             continue;
         
         post = (post_t*) ((uint8_t*) thing->patch + thing->patch->postoffs[s >> FIXEDSHIFT]);
-        if(!thing->color)
+        if(!thing->color || thing->shadow)
             draw_postcolumn(post, thing->colormap, x, y1, y2, texmid, iscale, thing->scale);
         else
             draw_transpostcolumn(post, transtbls[thing->color], thing->colormap, x, y1, y2, texmid, iscale, thing->scale);
@@ -462,6 +465,8 @@ void render_drawthing(visthing_t* thing)
             }
         }
     }
+
+    dofuzz = false;
 }
 
 void render_sortthings(void)
@@ -1389,9 +1394,13 @@ bool render_visthinginfo(object_t* mobj, visthing_t* visthing)
     visthing->y = y;
 
     visthing->color = mobj->info.color;
+
+    visthing->shadow = false;
+    if(mobj->info.flags & MF_SHADOW)
+        visthing->shadow = true;
     
     visthing->name[0] = 0;
-    if(mobj->info.type == MT_PLAYER && INRANGE(mobj->info.state, S_PLAY, S_PLAY_PAIN2))
+    if(mobj->info.type == MT_PLAYER && INRANGE(mobj->info.state, S_PLAY, S_PLAY_PAIN2) && !visthing->shadow)
     {
         for(i=0; i<MAX_CLIENT; i++)
         {

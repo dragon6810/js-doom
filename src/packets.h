@@ -45,6 +45,7 @@
 #define PFIELD_CURWPN 0x0200 // uint8_t (weapon_e)
 #define PFIELD_PENDWPN 0x0400 // uint8_t (weapon_e)
 #define PFIELD_WPNTIME 0x0800 // float
+#define PFIELD_SHADOWTIME 0x1000 // float
 
 #define BFIELD_EDICT 0x01 // int16_t
 #define BFIELD_FRAGS 0x02 // uint16_t

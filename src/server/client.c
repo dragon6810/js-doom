@@ -213,6 +213,8 @@ static int playfields(const playerinfo_t* compare, const playerinfo_t* info)
         fields |= PFIELD_WPNST;
     if(compare->weapon.time != info->weapon.time)
         fields |= PFIELD_WPNTIME;
+    if(compare->shadowtime != info->shadowtime)
+        fields |= PFIELD_SHADOWTIME;
 
     return fields;
 }
@@ -428,6 +430,8 @@ static void addplaydeltas(client_t* cl, netbuf_t* buf)
         netbuf_writei16(buf, info->weapon.state);
     if(fields & PFIELD_WPNTIME)
         netbuf_writefloat(buf, info->weapon.time);
+    if(fields & PFIELD_SHADOWTIME)
+        netbuf_writefloat(buf, info->shadowtime);
 }
 
 static void buildunreliable(client_t* cl, netbuf_t* buf)

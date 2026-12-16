@@ -414,6 +414,11 @@ static void* recvplayerdeltas(void* buf, void* curpos, int len)
         startwpn.time = net_readfloat(buf, curpos, len);
         curpos += 4;
     }
+    if(fields & PFIELD_SHADOWTIME)
+    {
+        info.shadowtime = net_readfloat(buf, curpos, len);
+        curpos += 4;
+    }
 
     if(netpacketfull)
         return NULL;

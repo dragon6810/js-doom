@@ -9,6 +9,7 @@
 
 extern uint8_t transtbls[NUM_MC][256];
 extern screen_t *drawscreen;
+extern bool dofuzz;
 
 void draw_init(void);
 // trans can be NULL

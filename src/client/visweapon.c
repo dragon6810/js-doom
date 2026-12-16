@@ -42,6 +42,9 @@ void visweapon_draw(float progtime)
     else if(player.info.weapon.state == wpndefs[player.info.weapon.cur].downst)
         yoffs += 128 - player.info.weapon.time * (6.0*35.0);
 
+    if(player.mobj->info.flags & MF_SHADOW)
+        dofuzz = player.info.shadowtime * 35.0 > 128 || (int) (player.info.shadowtime * 35.0) & 8;
+
     lump = &lumps[sprites[states[player.info.weapon.state].sprite].frames[states[player.info.weapon.state].frame&0x7FFF].rotlumps[0]];
     wad_cache(lump);
     draw_scaledpic(lump->cache, NULL, scalemap[sectorlight][SCALEBANDS-1], FLOATTOFIXED(xoffs), FLOATTOFIXED(yoffs));
@@ -52,6 +55,8 @@ void visweapon_draw(float progtime)
         wad_cache(lump);
         draw_scaledpic(lump->cache, NULL, colormap->maps[0], FLOATTOFIXED(xoffs), FLOATTOFIXED(yoffs));
     }
+
+    dofuzz = false;
 }
 
 void visweapon_tick(float ft)
