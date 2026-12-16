@@ -777,6 +777,54 @@ bool special_applyfloorspecial(object_t* user, sector_t* sec, int special, secto
     }
 }
 
+static bool special_applystairspecial_r(object_t* user, sector_t* sec, int special, int targetheight, lumpinfo_t* floortex)
+{
+    int i;
+
+    linedef_t *line;
+    floorthink_t *think;
+
+    if(sec->thinker)
+        return false;
+    if(sec->floortex != floortex)
+        return false;
+    
+    think = calloc(1, sizeof(floorthink_t));
+    sec->thinker = think;
+
+    think->thinker.func = (thinkfunc_t) floorthink;
+    think->thinker.freefunc = (thinkfreefunc_t) floorthinkfree;
+    think->speed = 0.25 * TICRATE;
+    think->dest = targetheight;
+    think->direction = 1;
+    think->docrush = false;
+    think->dosound = true;
+    think->holdwhendone = false;
+    think->finishtex = NULL;
+    think->finishspecial = -1;
+    think->sector = sec;
+
+    addthinker(think);
+
+    for(i=0; i<sec->nlines; i++)
+    {
+        line = sec->lines[i];
+        if(!line->front || line->front->sector != sec || !line->back || !line->back->sector)
+            continue;
+        special_applystairspecial_r(user, line->back->sector, special, targetheight + 8, floortex);
+    }
+
+    return true;
+}
+
+bool special_applystairspecial(object_t* user, sector_t* sec, int special)
+{
+    if(!user->player)
+        return false;
+
+    return special_applystairspecial_r(user, sec, special, sec->floorheight + 8, sec->floortex);
+}
+
 static void linesound(linedef_t* line, sound_e sfxid)
 {
     float x, y;

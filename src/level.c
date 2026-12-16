@@ -1071,6 +1071,9 @@ bool level_trigger(object_t* user, int sectag, int special, linedef_t* triggerli
         case 88:
             special_plat(user, sec, special);
             break;
+        case 8:
+            special_applystairspecial(user, sec, special);
+            break;
         case 97:
             special_teleport(user, sec, special, frombehind);
             break;
@@ -1085,6 +1088,7 @@ bool level_trigger(object_t* user, int sectag, int special, linedef_t* triggerli
     case 3:
     case 4:
     case 5:
+    case 8:
     case 16:
     case 19:
     case 22:
