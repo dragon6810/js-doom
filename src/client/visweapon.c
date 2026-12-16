@@ -5,6 +5,7 @@
 #include "connection.h"
 #include "clsnd.h"
 #include "draw.h"
+#include "lineatk.h"
 #include "player.h"
 #include "render.h"
 #include "snd.h"
@@ -105,6 +106,17 @@ void visweapon_tick(float ft)
 
 void A_Punch()
 {
+    angle_t angle;
+
+    angle = player.mobj->info.angle;
+    lineatk_findslope(player.mobj, player.mobj->info.angle);
+
+    if(lineatkobj)
+    {
+        angle = ANGATAN2(lineatkobj->info.y - player.mobj->info.y, lineatkobj->info.x - player.mobj->info.x);
+        player.mobj->info.angle = angle;
+    }
+
     if(weaponprediction)
         return;
     if(lastfiredstate == player.info.weapon.state)

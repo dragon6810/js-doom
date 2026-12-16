@@ -3,15 +3,17 @@
 #include <assert.h>
 #include <string.h>
 
+#include "client.h"
 #include "level.h"
 #include "lineatk.h"
+#include "net.h"
 #include "player.h"
 #include "rand.h"
 #include "snd.h"
 
 void A_Light0(void)
 {
-    
+
 }
 
 void A_Light1(void)
@@ -26,9 +28,12 @@ void A_Light2(void)
 
 void A_Punch(void)
 {
+    int i;
+
     int edict;
     float slope;
     angle_t angle;
+    netbuf_t buf;
 
     if(!curwpnplayer || !curwpnplayer->mobj)
         return;
@@ -38,7 +43,24 @@ void A_Punch(void)
 
     angle = curwpnplayer->mobj->info.angle;
     slope = lineatk_findslope(curwpnplayer->mobj, curwpnplayer->mobj->info.angle);
-    lineatk(5 * (prand() % 3 + 1), curwpnplayer->mobj, angle, 64, slope);
+    lineatk(2 * (prand() % 10 + 1), curwpnplayer->mobj, angle, 64, slope);
+
+    if(lineatkobj)
+    {
+        for(i=0; i<MAX_CLIENT; i++)
+            if(clients[i].state != CLSTATE_DC && &clients[i].player == curwpnplayer)
+                break;
+        if(i >= MAX_CLIENT)
+            return;
+        angle = ANGATAN2(lineatkobj->info.y - curwpnplayer->mobj->info.y, lineatkobj->info.x - curwpnplayer->mobj->info.x);
+        netbuf_init(&buf);
+        netbuf_writeu8(&buf, SVC_SETANGLE);
+        netbuf_writeu32(&buf, angle);
+        netchan_queue(&clients[i].chan, &buf);
+        netbuf_free(&buf);
+
+        snd_queueedict(sfx_punch, lineatkobj - mobjs);
+    }
 }
 
 void A_FirePistol()

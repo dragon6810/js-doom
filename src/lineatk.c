@@ -16,6 +16,7 @@ float aimdst;
 object_t *atkmobj;
 bool dealtdamage;
 int linedmg;
+object_t *lineatkobj = NULL;
 
 static bool aimlinecol(float x1, float y1, float x2, float y2, linedef_t* line, float t)
 {
@@ -73,6 +74,7 @@ static bool aimmobjcol(float x1, float y1, float x2, float y2, object_t* mobj, f
         return false;
 
     lineslope = LERP(mbotslope, mtopslope, 0.5);
+    lineatkobj = mobj;
 
     return true;
 }
@@ -99,6 +101,7 @@ float lineatk_findslope(object_t* mobj, angle_t ang)
     botslope = -0.625;
     lineslope = 0;
 
+    lineatkobj = NULL;
     level_traverseline(x1, y1, x2, y2, false, aimlinecol, aimmobjcol);
 
     return lineslope;
@@ -230,6 +233,7 @@ static bool atkmobjcol(float x1, float y1, float x2, float y2, object_t* mobj, f
 
     dealtdamage = true;
     level_damagemobj(mobj, linedmg, atkmobj, atkmobj);
+    lineatkobj = mobj;
     return true;
 }
 
@@ -259,6 +263,7 @@ bool lineatk(int dmg, object_t* mobj, angle_t ang, float dist, float slope)
     lineslope = slope;
 
     dealtdamage = false;
+    lineatkobj = NULL;
     level_traverseline(x1, y1, x2, y2, false, atklinecol, atkmobjcol);
 
     return dealtdamage;
