@@ -100,7 +100,10 @@ globalThis.connectToGame = function connectToGame(ip, port) {
     }, CONNECT_TIMEOUT_MS);
 
     try {
-        conn.ws = new WebSocket(`ws://${ip}:${port}`);
+        if (location.protocol === 'https:')
+            conn.ws = new WebSocket(`wss://${ip}/ws`);
+        else
+            conn.ws = new WebSocket(`ws://${ip}:${port}`);
     } catch (err) {
         fail(CONNFAIL_SIGNALING, err);
         return;
