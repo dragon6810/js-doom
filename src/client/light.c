@@ -13,6 +13,8 @@ typedef struct
     int minlight;
     int maxlight;
     float time;
+    int direction; // for glowing
+    float light; // for glowing
 } lightthink_t;
 
 static bool light_think(thinker_t* thinker, float ft, float progtime)
@@ -59,6 +61,27 @@ static bool light_think(thinker_t* thinker, float ft, float progtime)
             think->time = 5.0 / 35.0;
         }
         break;
+    case 8:
+        if(think->direction == 1)
+        {
+            think->light += 8.0 * ft * 35.0;
+            if(think->light >= think->maxlight)
+            {
+                think->light = think->maxlight;
+                think->direction = -1;
+            }
+        }
+        else if(think->direction == -1)
+        {
+            think->light -= 8.0 * ft * 35.0;
+            if(think->light <= think->minlight)
+            {
+                think->light = think->minlight;
+                think->direction = 1;
+            }
+        }
+        think->sec->light = think->light;
+        break;
     default:
         break;
     }
@@ -85,6 +108,7 @@ void light_sector(sector_t* sec)
     case 2:
     case 3:
     case 4:
+    case 8:
     case 12:
     case 13:
         break;
@@ -121,6 +145,10 @@ void light_sector(sector_t* sec)
         if(thinker->minlight == thinker->maxlight)
             thinker->minlight = 0;
         thinker->time = (sec->special == 12 || sec->special == 13) ? 1.0 / 35.0 : (float) ((mrand() & 7) + 1) / 35.0;
+        break;
+    case 8:
+        thinker->direction = -1;
+        thinker->light = thinker->maxlight;
         break;
     default:
         break;
