@@ -23,11 +23,17 @@ OBJ_DIR = build
 EMCC_CFLAGS = -O3 -Isrc -I$(NUKED_DIR) -s USE_SDL=2 -MMD -MP
 EMCC_LDFLAGS = -O3 -s USE_SDL=2 --pre-js $(PREJS) --preload-file doom.wad
 
+# `make debug` (or DEBUG=1) builds the server with ASan and no optimization
+SERVER_OPT = $(if $(DEBUG),-fsanitize=address -g -O0,-O2)
+
 # Server needs the include paths (-I) for both submodules
-CFLAGS = -fsanitize=address -g -O0 -Wall -Isrc -I$(CJSON_DIR) -I$(LDC_DIR)/include -MMD -MP
+CFLAGS = $(SERVER_OPT) -Wall -Isrc -I$(CJSON_DIR) -I$(LDC_DIR)/include -MMD -MP
 
 # Server Linker Flags: Point to the libdatachannel build folder
-SERVER_LDFLAGS = -fsanitize=address -L$(LDC_BUILD_DIR) -Wl,-rpath,$(LDC_BUILD_DIR) -ldatachannel -pthread -lm
+SERVER_LDFLAGS = $(if $(DEBUG),-fsanitize=address) -L$(LDC_BUILD_DIR) -Wl,-rpath,$(LDC_BUILD_DIR) -ldatachannel -pthread -lm
+
+# Rewritten only when the flags change, so switching modes rebuilds the server
+SERVER_FLAGSFILE = $(OBJ_DIR)/server/flags
 
 # --- Source Files ---
 SHARED_SOURCES = $(wildcard src/*.c)
@@ -47,6 +53,9 @@ SERVER_OBJS = $(SERVER_ALL_SOURCES:%.c=$(OBJ_DIR)/server/%.o)
 # --- Rules ---
 all: client server
 
+debug: DEBUG = 1
+debug: all
+
 client: $(CLIENT_TARGET)
 
 # Make sure libdatachannel is built BEFORE the server compiles
@@ -56,7 +65,11 @@ $(CLIENT_TARGET): $(CLIENT_OBJS) $(PREJS)
 	@echo "Linking client to WebAssembly..."
 	$(EMCC) $(EMCC_LDFLAGS) $(CLIENT_OBJS) -o $(CLIENT_TARGET)
 
-$(SERVER_TARGET): $(SERVER_OBJS)
+$(SERVER_FLAGSFILE): FORCE
+	@mkdir -p $(dir $@)
+	@echo '$(CFLAGS) $(SERVER_LDFLAGS)' | cmp -s - $@ || echo '$(CFLAGS) $(SERVER_LDFLAGS)' > $@
+
+$(SERVER_TARGET): $(SERVER_OBJS) $(SERVER_FLAGSFILE)
 	@echo "Linking server natively..."
 	$(CC) $(CFLAGS) $(SERVER_OBJS) $(SERVER_LDFLAGS) -o $(SERVER_TARGET)
 
@@ -64,7 +77,7 @@ $(OBJ_DIR)/client/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(EMCC) $(EMCC_CFLAGS) -c $< -o $@
 
-$(OBJ_DIR)/server/%.o: %.c
+$(OBJ_DIR)/server/%.o: %.c $(SERVER_FLAGSFILE)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -91,4 +104,4 @@ clean:
 	# Optional: Clean libdatachannel build too
 	# @rm -rf $(LDC_BUILD_DIR)
 
-.PHONY: all client server clean libdatachannel
+.PHONY: all debug client server clean libdatachannel FORCE
