@@ -34,9 +34,14 @@ static void move_validposline(linedef_t* line)
     if(!line->front && !line->back)
         return;
 
-    if((line->flags & LINEDEF_BLOCKALL)
-    || (!movemobj->player && (line->flags & LINEDEF_BLOCKMONSTERS))
-    || !line->front || !line->back)
+    if(!line->front || !line->back)
+    {
+        collided = true;
+        return;
+    }
+
+    if(!(movemobj->info.flags & MF_MISSILE)
+    && ((line->flags & LINEDEF_BLOCKALL) || (!movemobj->player && (line->flags & LINEDEF_BLOCKMONSTERS))))
     {
         collided = true;
         return;

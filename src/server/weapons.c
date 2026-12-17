@@ -199,7 +199,7 @@ void A_FireCGun()
     curwpnplayer->info.ammo[wpndefs[WEAPON_CHAIN].ammo]--;
 }
 
-static void spawnrocket(angle_t angle, float slope)
+static void spawnrocket(mobjtype_t type, angle_t angle, float slope)
 {
     int edict;
     object_t *mobj;
@@ -211,23 +211,23 @@ static void spawnrocket(angle_t angle, float slope)
 
     memset(mobj, 0, sizeof(object_t));
     mobj->info.exists = true;
-    mobj->info.type = MT_ROCKET;
+    mobj->info.type = type;
     mobj->info.x = curwpnplayer->mobj->info.x;
     mobj->info.y = curwpnplayer->mobj->info.y;
     mobj->info.z = curwpnplayer->mobj->info.z + 32;
     mobj->info.angle = angle;
     mobj->info.attacker = curwpnplayer->mobj - mobjs;
-    mobj->info.health = mobjinfo[MT_ROCKET].spawnhealth;
-    mobj->info.flags = mobjinfo[MT_ROCKET].flags;
-    mobj->info.height = mobjinfo[MT_ROCKET].height;
+    mobj->info.health = mobjinfo[type].spawnhealth;
+    mobj->info.flags = mobjinfo[type].flags;
+    mobj->info.height = mobjinfo[type].height;
 
-    mobj->info.state = mobjinfo[MT_ROCKET].spawnstate;
-    if(mobjinfo[MT_ROCKET].seestate)
-        snd_queueedict(mobjinfo[MT_ROCKET].seestate, edict);
+    mobj->info.state = mobjinfo[type].spawnstate;
+    if(mobjinfo[type].seestate)
+        snd_queueedict(mobjinfo[type].seestate, edict);
 
-    mobj->info.xvel = ANGCOS(angle) * mobjinfo[MT_ROCKET].speed * 35.0;
-    mobj->info.yvel = ANGSIN(angle) * mobjinfo[MT_ROCKET].speed * 35.0;
-    mobj->info.zvel = slope * mobjinfo[MT_ROCKET].speed * 35.0;
+    mobj->info.xvel = ANGCOS(angle) * mobjinfo[type].speed * 35.0;
+    mobj->info.yvel = ANGSIN(angle) * mobjinfo[type].speed * 35.0;
+    mobj->info.zvel = slope * mobjinfo[type].speed * 35.0;
 
     mobj->info.attacker = curwpnplayer->mobj - mobjs;
     
@@ -267,7 +267,26 @@ void A_FireMissile()
     angle = curwpnplayer->mobj->info.angle;
     slope = lineatk_findslope(curwpnplayer->mobj, curwpnplayer->mobj->info.angle);
     
-    spawnrocket(angle, slope);
+    spawnrocket(MT_ROCKET, angle, slope);
 
     curwpnplayer->info.ammo[wpndefs[WEAPON_ROCKET].ammo]--;
+}
+
+void A_FirePlasma()
+{
+    int edict;
+    float slope;
+    angle_t angle;
+
+    if(!curwpnplayer || !curwpnplayer->mobj)
+        return;
+    
+    level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK2);
+
+    angle = curwpnplayer->mobj->info.angle;
+    slope = lineatk_findslope(curwpnplayer->mobj, curwpnplayer->mobj->info.angle);
+    
+    spawnrocket(MT_PLASMA, angle, slope);
+
+    curwpnplayer->info.ammo[wpndefs[WEAPON_PLASMA].ammo]--;
 }

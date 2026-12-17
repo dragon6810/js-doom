@@ -10,6 +10,7 @@
 
 struct player_s *curwpnplayer = NULL;
 bool refiring = false;
+bool justrefired = false;
 
 wpndef_t wpndefs[NUM_WEAPONS] =
 {
@@ -188,6 +189,8 @@ void A_ReFire()
     curwpnplayer->info.weapon.state = wpndefs[curwpnplayer->info.weapon.cur].firest;
     curwpnplayer->info.weapon.time = states[curwpnplayer->info.weapon.state].tics / 35.0;
     refiring = true;
+    justrefired = true;
     if(states[curwpnplayer->info.weapon.state].action)
         states[curwpnplayer->info.weapon.state].action();
+    justrefired = false;
 }

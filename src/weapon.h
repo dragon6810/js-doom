@@ -52,6 +52,7 @@ extern wpndef_t wpndefs[NUM_WEAPONS];
 // set this before ticking
 extern struct player_s *curwpnplayer;
 extern bool refiring;
+extern bool justrefired;
 
 void weapon_initstate(wpnst_t* state);
 void weapon_docmd(wpnst_t* state, int presses, int switchwpn);

@@ -286,7 +286,7 @@ void player_pickupcol(object_t* obj)
         if(curplayer->mobj->info.health > 100)
             curplayer->mobj->info.health = 100;
         break;
-    case SPR_CLIP:
+    case -1:// case SPR_CLIP:
         if(curplayer->info.ammo[AMMO_BUL] >= player_maxammo(curplayer, AMMO_BUL))
             return;
         curplayer->info.ammo[AMMO_BUL] += 10;
@@ -379,6 +379,7 @@ void player_pickupcol(object_t* obj)
         if(curplayer->mobj->info.health < 100)
             curplayer->mobj->info.health = 100;
         break;
+    case SPR_CLIP:
     case SPR_PLAS:
         if(!player_pickupwpn(WEAPON_PLASMA))
             return;

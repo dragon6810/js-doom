@@ -7,6 +7,7 @@
 #include "draw.h"
 #include "lineatk.h"
 #include "player.h"
+#include "rand.h"
 #include "render.h"
 #include "snd.h"
 #include "wad.h"
@@ -140,7 +141,7 @@ void A_Punch()
 
     if(weaponprediction)
         return;
-    if(lastfiredstate == player.info.weapon.state)
+    if(lastfiredstate == player.info.weapon.state && !justrefired)
         return;
     lastfiredstate = player.info.weapon.state;
 }
@@ -182,7 +183,7 @@ void A_Saw()
 
     if(weaponprediction)
         return;
-    if(lastfiredstate == player.info.weapon.state)
+    if(lastfiredstate == player.info.weapon.state && !justrefired)
         return;
     lastfiredstate = player.info.weapon.state;
 
@@ -196,7 +197,7 @@ void A_FirePistol()
 {
     if(weaponprediction)
         return;
-    if(lastfiredstate == player.info.weapon.state)
+    if(lastfiredstate == player.info.weapon.state && !justrefired)
         return;
     lastfiredstate = player.info.weapon.state;
 
@@ -210,7 +211,7 @@ void A_FireShotgun()
 {
     if(weaponprediction)
         return;
-    if(lastfiredstate == player.info.weapon.state)
+    if(lastfiredstate == player.info.weapon.state && !justrefired)
         return;
     lastfiredstate = player.info.weapon.state;
 
@@ -224,7 +225,7 @@ void A_FireCGun()
 {
     if(weaponprediction)
         return;
-    if(lastfiredstate == player.info.weapon.state)
+    if(lastfiredstate == player.info.weapon.state && !justrefired)
         return;
     lastfiredstate = player.info.weapon.state;
 
@@ -238,7 +239,7 @@ void A_FireMissile()
 {
     if(weaponprediction)
         return;
-    if(lastfiredstate == player.info.weapon.state)
+    if(lastfiredstate == player.info.weapon.state && !justrefired)
         return;
     lastfiredstate = player.info.weapon.state;
 
@@ -246,4 +247,18 @@ void A_FireMissile()
     snd_playsoundedict(sfx_rlaunc, serverconn.edict);
 
     curwpnplayer->info.ammo[wpndefs[WEAPON_ROCKET].ammo]--;
+}
+
+void A_FirePlasma()
+{
+    if(weaponprediction)
+        return;
+    if(lastfiredstate == player.info.weapon.state && !justrefired)
+        return;
+    lastfiredstate = player.info.weapon.state;
+
+    setflash(S_PLASMAFLASH1 + (mrand() & 1));
+    snd_playsoundedict(sfx_plasma, serverconn.edict);
+
+    curwpnplayer->info.ammo[wpndefs[WEAPON_PLASMA].ammo]--;
 }
