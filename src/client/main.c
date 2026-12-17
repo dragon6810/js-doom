@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include "client.h"
+#include "anim.h"
 #include "clsnd.h"
 #include "connection.h"
 #include "draw.h"
@@ -197,6 +198,7 @@ static void display(float frametime, float curtime, float progtime)
             viewangle = mobjs[serverconn.edict].info.angle;
             snd_update(viewx, viewy, viewangle);
             ripple_step(frametime);
+            anim_tick(frametime);
             render(progtime);
             hud_draw();
             if(openleaderboard)

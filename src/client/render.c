@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "client.h"
+#include "anim.h"
 #include "draw.h"
 #include "level.h"
 #include "menu.h"
@@ -231,7 +232,9 @@ void render_maskedseg(drawseg_t* seg, int x1, int x2, fixed_t maxscale)
     fixed_t texmid, texmidstep;
     uint8_t *map;
     post_t *column;
+    texture_t *midtex;
 
+    midtex = anim_tex(seg->seg->frontside->mid);
     halfyfrac = FLOATTOFIXED(halfy);
 
     baselight = (seg->seg->frontside->sector->light >> LIGHTSHIFT) + muzzlelight;
@@ -250,7 +253,7 @@ void render_maskedseg(drawseg_t* seg, int x1, int x2, fixed_t maxscale)
     }
 
     if(seg->seg->line->flags & LINEDEF_LOWERUNPEG)
-        ttop = (seg->seg->frontside->mid->h << FIXEDSHIFT) - (portaltop - portalbottom) + FLOATTOFIXED(seg->seg->frontside->yoffs);
+        ttop = (midtex->h << FIXEDSHIFT) - (portaltop - portalbottom) + FLOATTOFIXED(seg->seg->frontside->yoffs);
     else
         ttop = FLOATTOFIXED(seg->seg->frontside->yoffs);
     texmid = ttop + portaltop - viewzfrac;
@@ -287,7 +290,7 @@ void render_maskedseg(drawseg_t* seg, int x1, int x2, fixed_t maxscale)
         if(pxtop > pxbottom)
             continue;
 
-        column = (post_t*) (tex_getcolumn(seg->seg->frontside->mid, seg->maskeds[x - seg->x1]) - 3);
+        column = (post_t*) (tex_getcolumn(midtex, seg->maskeds[x - seg->x1]) - 3);
         draw_postcolumn(column, map, x, pxtop, pxbottom, texmid, iscale, scale);
         seg->maskeds[x - seg->x1] = INT16_MAX;
     }
@@ -825,7 +828,12 @@ void render_segrange(int x1, int x2, seg_t* seg)
     int sectorlight, baselight, lightindex;
     uint8_t *map;
     uint8_t *ceildata, *floordata;
+    texture_t *uppertex, *midtex, *lowertex;
     
+    uppertex = anim_tex(seg->frontside->upper);
+    midtex = anim_tex(seg->frontside->mid);
+    lowertex = anim_tex(seg->frontside->lower);
+
     a1 = xtoangle[x1] + viewangle;
     a2 = xtoangle[x2] + viewangle;
 
@@ -863,12 +871,12 @@ void render_segrange(int x1, int x2, seg_t* seg)
     drawtop = worldtop > portaltop;
     drawbottom = worldbottom < portalbottom;
 
-    if(seg->frontside->mid)
-        tex_stitch(seg->frontside->mid);
-    if(drawtop && seg->frontside->upper)
-        tex_stitch(seg->frontside->upper);
-    if(drawbottom && seg->frontside->lower)
-        tex_stitch(seg->frontside->lower);
+    if(midtex)
+        tex_stitch(midtex);
+    if(drawtop && uppertex)
+        tex_stitch(uppertex);
+    if(drawbottom && lowertex)
+        tex_stitch(lowertex);
 
     top = -fixedmul(worldtop - viewzfrac, scale1) + FLOATTOFIXED(halfy);
     topstep = -fixedmul(worldtop - viewzfrac, scalestep);
@@ -885,7 +893,7 @@ void render_segrange(int x1, int x2, seg_t* seg)
         if(seg->line->flags & LINEDEF_UPPERUNPEG)
             toptexmid = 0;
         else
-            toptexmid = (seg->frontside->upper->h << FIXEDSHIFT) - (worldtop - portaltop);
+            toptexmid = (uppertex->h << FIXEDSHIFT) - (worldtop - portaltop);
         toptexmid += worldtop - viewzfrac + FLOATTOFIXED(seg->frontside->yoffs);
     }
     if(drawbottom)
@@ -901,7 +909,7 @@ void render_segrange(int x1, int x2, seg_t* seg)
     }
 
     if(seg->line->flags & LINEDEF_LOWERUNPEG)
-        midtexmid = (seg->frontside->mid->h << FIXEDSHIFT) - (portaltop - portalbottom);
+        midtexmid = (midtex->h << FIXEDSHIFT) - (portaltop - portalbottom);
     else
         midtexmid = 0;
     midtexmid += portaltop - viewzfrac + FLOATTOFIXED(seg->frontside->yoffs);
@@ -975,7 +983,7 @@ void render_segrange(int x1, int x2, seg_t* seg)
     }
 
     maskedseg = NULL;
-    if(seg->backside && seg->frontside->mid)
+    if(seg->backside && midtex)
     {
         if(ndrawsegs >= MAX_DRAWSEG)
             return;
@@ -1078,13 +1086,13 @@ void render_segrange(int x1, int x2, seg_t* seg)
                 topclips[x] = screens[SCR_LVL].h;
                 bottomclips[x] = -1;
 
-                if(pxtop <= pxbottom && seg->frontside->mid)
+                if(pxtop <= pxbottom && midtex)
                 {
-                    column = tex_getcolumn(seg->frontside->mid, s);
+                    column = tex_getcolumn(midtex, s);
                     draw_texcolumn(column, map, x, pxtop, pxbottom, midtexmid, iscale, scale);
                 }
             }
-            else if(pxtop <= pxbottom && seg->frontside->mid)
+            else if(pxtop <= pxbottom && midtex)
                 maskedseg->maskeds[x - x1] = s;
         }
 
@@ -1107,9 +1115,9 @@ void render_segrange(int x1, int x2, seg_t* seg)
                 drewtop = true;
             }
 
-            if(pxtop <= pxbottom && seg->frontside->upper)
+            if(pxtop <= pxbottom && uppertex)
             {
-                column = tex_getcolumn(seg->frontside->upper, s);
+                column = tex_getcolumn(uppertex, s);
                 draw_texcolumn(column, map, x, pxtop, pxbottom, toptexmid, iscale, scale);
             }
         }
@@ -1135,9 +1143,9 @@ void render_segrange(int x1, int x2, seg_t* seg)
 
             if(pxtop <= pxbottom)
             {
-                if(seg->frontside->lower)
+                if(lowertex)
                 {
-                    column = tex_getcolumn(seg->frontside->lower, s);
+                    column = tex_getcolumn(lowertex, s);
                     draw_texcolumn(column, map, x, pxtop, pxbottom, bottexmid, iscale, scale);
                 }
             }
