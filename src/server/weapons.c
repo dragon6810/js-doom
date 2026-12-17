@@ -48,7 +48,7 @@ void A_Punch(void)
     level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK2);
 
     angle = curwpnplayer->mobj->info.angle;
-    slope = lineatk_findslope(curwpnplayer->mobj, curwpnplayer->mobj->info.angle);
+    slope = lineatk_findslope(curwpnplayer->mobj, angle, 64);
     lineatk(dmg, curwpnplayer->mobj, angle, 64, slope);
 
     if(lineatkobj)
@@ -87,7 +87,7 @@ void A_Saw(void)
 
     angle = curwpnplayer->mobj->info.angle;
     angle += ((prand() - prand()) << 18);
-    slope = lineatk_findslope(curwpnplayer->mobj, curwpnplayer->mobj->info.angle);
+    slope = lineatk_findslope(curwpnplayer->mobj, angle, 65);
     lineatk(2 * (prand() % 10 + 1), curwpnplayer->mobj, angle, 65, slope);
 
     if(lineatkobj)
@@ -148,7 +148,7 @@ void A_FirePistol()
     level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK2);
 
     angle = curwpnplayer->mobj->info.angle;
-    slope = lineatk_findslope(curwpnplayer->mobj, curwpnplayer->mobj->info.angle);
+    slope = lineatk_bulletslope(curwpnplayer->mobj);
     if(refiring)
         angle += ((prand() - prand()) << 18);
     lineatk(5 * (prand() % 3 + 1), curwpnplayer->mobj, angle, 2048, slope);
@@ -170,7 +170,7 @@ void A_FireShotgun()
     snd_queueedict(sfx_shotgn, edict);
     level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK2);
 
-    slope = lineatk_findslope(curwpnplayer->mobj, curwpnplayer->mobj->info.angle);
+    slope = lineatk_bulletslope(curwpnplayer->mobj);
     for(i=0; i<7; i++)
         lineatk(5 * (prand() % 3 + 1), curwpnplayer->mobj, curwpnplayer->mobj->info.angle + ((prand() - prand()) << 18), 2048, slope);
 
@@ -191,7 +191,7 @@ void A_FireCGun()
     level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK2);
 
     angle = curwpnplayer->mobj->info.angle;
-    slope = lineatk_findslope(curwpnplayer->mobj, curwpnplayer->mobj->info.angle);
+    slope = lineatk_bulletslope(curwpnplayer->mobj);
     if(refiring)
         angle += ((prand() - prand()) << 18);
     lineatk(5 * (prand() % 3 + 1), curwpnplayer->mobj, angle, 2048, slope);
@@ -222,8 +222,8 @@ static void spawnrocket(mobjtype_t type, angle_t angle, float slope)
     mobj->info.height = mobjinfo[type].height;
 
     mobj->info.state = mobjinfo[type].spawnstate;
-    if(mobjinfo[type].seestate)
-        snd_queueedict(mobjinfo[type].seestate, edict);
+    if(mobjinfo[type].seesound)
+        snd_queueedict(mobjinfo[type].seesound, edict);
 
     mobj->info.xvel = ANGCOS(angle) * mobjinfo[type].speed * 35.0;
     mobj->info.yvel = ANGSIN(angle) * mobjinfo[type].speed * 35.0;
@@ -265,7 +265,22 @@ void A_FireMissile()
     level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK2);
 
     angle = curwpnplayer->mobj->info.angle;
-    slope = lineatk_findslope(curwpnplayer->mobj, curwpnplayer->mobj->info.angle);
+    slope = lineatk_findslope(curwpnplayer->mobj, angle, 1024);
+    if(!lineatkobj)
+    {
+        angle += 1 << 26;
+        slope = lineatk_findslope(curwpnplayer->mobj, angle, 1024);
+    }
+    if(!lineatkobj)
+    {
+        angle -= 2 << 26;
+        slope = lineatk_findslope(curwpnplayer->mobj, angle, 1024);
+    }
+    if(!lineatkobj)
+    {
+        angle = curwpnplayer->mobj->info.angle;
+        slope = 0;
+    }
     
     spawnrocket(MT_ROCKET, angle, slope);
 
@@ -284,8 +299,23 @@ void A_FirePlasma()
     level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK2);
 
     angle = curwpnplayer->mobj->info.angle;
-    slope = lineatk_findslope(curwpnplayer->mobj, curwpnplayer->mobj->info.angle);
-    
+    slope = lineatk_findslope(curwpnplayer->mobj, angle, 1024);
+    if(!lineatkobj)
+    {
+        angle += 1 << 26;
+        slope = lineatk_findslope(curwpnplayer->mobj, angle, 1024);
+    }
+    if(!lineatkobj)
+    {
+        angle -= 2 << 26;
+        slope = lineatk_findslope(curwpnplayer->mobj, angle, 1024);
+    }
+    if(!lineatkobj)
+    {
+        angle = curwpnplayer->mobj->info.angle;
+        slope = 0;
+    }
+
     spawnrocket(MT_PLASMA, angle, slope);
 
     curwpnplayer->info.ammo[wpndefs[WEAPON_PLASMA].ammo]--;

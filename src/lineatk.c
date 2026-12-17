@@ -73,13 +73,16 @@ static bool aimmobjcol(float x1, float y1, float x2, float y2, object_t* mobj, f
     if(mtopslope <= botslope)
         return false;
 
+    mtopslope = MIN(mtopslope, topslope);
+    mbotslope = MAX(mbotslope, botslope);
+
     lineslope = LERP(mbotslope, mtopslope, 0.5);
     lineatkobj = mobj;
 
     return true;
 }
 
-float lineatk_findslope(object_t* mobj, angle_t ang)
+float lineatk_findslope(object_t* mobj, angle_t ang, float range)
 {
     float x1, x2, y1, y2;
     float cosang, sinang;
@@ -89,7 +92,7 @@ float lineatk_findslope(object_t* mobj, angle_t ang)
     cosang = ANGCOS(ang);
     sinang = ANGSIN(ang);
 
-    aimdst = 1024;
+    aimdst = range;
 
     x1 = mobj->info.x;
     y1 = mobj->info.y;
@@ -105,6 +108,19 @@ float lineatk_findslope(object_t* mobj, angle_t ang)
     level_traverseline(x1, y1, x2, y2, false, aimlinecol, aimmobjcol);
 
     return lineslope;
+}
+
+float lineatk_bulletslope(object_t* mobj)
+{
+    float slope;
+
+    slope = lineatk_findslope(mobj, mobj->info.angle, 1024);
+    if(!lineatkobj)
+        slope = lineatk_findslope(mobj, mobj->info.angle + (1 << 26), 1024);
+    if(!lineatkobj)
+        slope = lineatk_findslope(mobj, mobj->info.angle - (1 << 26), 1024);
+
+    return slope;
 }
 
 static void spawnhitfx(mobjtype_t type, statenum_t state, float t, float backoff)

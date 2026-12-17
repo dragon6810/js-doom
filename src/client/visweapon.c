@@ -131,7 +131,7 @@ void A_Punch()
     angle_t angle;
 
     angle = player.mobj->info.angle;
-    lineatk_findslope(player.mobj, player.mobj->info.angle);
+    lineatk_findslope(player.mobj, player.mobj->info.angle, 64);
 
     if(lineatkobj)
     {
@@ -151,7 +151,7 @@ void A_Saw()
     angle_t angle;
 
     angle = player.mobj->info.angle;
-    lineatk_findslope(player.mobj, player.mobj->info.angle);
+    lineatk_findslope(player.mobj, player.mobj->info.angle, 65);
 
     if(lineatkobj)
     {
