@@ -74,8 +74,9 @@ static void move_validposmobj(object_t* mobj)
     collided = true;
 }
 
-static bool move_validpos(object_t* mobj, float x, float y)
+bool move_validpos(object_t* mobj, float x, float y)
 {
+    movemobj = mobj;
     collided = false;
     level_thingcollisions(x, y, mobjinfo[mobj->info.type].radius, move_validposline, move_validposmobj);
     return !collided;

@@ -1,14 +1,8 @@
 #ifndef _MENU_H
 #define _MENU_H
 
+#include "draw.h"
 #include "wad.h"
-
-typedef enum
-{
-    ALIGN_LEFT=0,
-    ALIGN_CENTER,
-    ALIGN_RIGHT,
-} align_e;
 
 typedef enum
 {
@@ -65,12 +59,8 @@ typedef struct
     float timeofselection;
 } menu_t;
 
-extern lumpinfo_t *textlumps[256];
-
 void menu_init(void);
 void menu_draw(menu_t* menu, float time);
-void menu_drawtext(int x, int y, const char* text, bool monospace);
-int menu_gettextwidth(const char* text);
 void menu_input(menu_t* menu, float time, bool select, bool press, bool left, bool right, bool backspace);
 
 #endif

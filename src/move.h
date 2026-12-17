@@ -3,6 +3,7 @@
 
 #include "level.h"
 
+bool move_validpos(object_t* mobj, float x, float y);
 void move(object_t* mobj, float ft);
 void move_xy(object_t* mobj, float ft);
 void move_z(object_t* mobj, float ft);

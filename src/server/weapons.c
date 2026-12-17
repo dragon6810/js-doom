@@ -6,6 +6,7 @@
 #include "client.h"
 #include "level.h"
 #include "lineatk.h"
+#include "move.h"
 #include "net.h"
 #include "player.h"
 #include "rand.h"
@@ -197,6 +198,7 @@ static void spawnrocket(angle_t angle, float slope)
 {
     int edict;
     object_t *mobj;
+    float tryx, tryy;
 
     edict = level_findnewedict();
     assert(edict >= 0);
@@ -205,8 +207,8 @@ static void spawnrocket(angle_t angle, float slope)
     memset(mobj, 0, sizeof(object_t));
     mobj->info.exists = true;
     mobj->info.type = MT_ROCKET;
-    mobj->info.x = curwpnplayer->mobj->info.x + ANGCOS(angle) * 32;
-    mobj->info.y = curwpnplayer->mobj->info.y + ANGSIN(angle) * 32;
+    mobj->info.x = curwpnplayer->mobj->info.x;
+    mobj->info.y = curwpnplayer->mobj->info.y;
     mobj->info.z = curwpnplayer->mobj->info.z + 32;
     mobj->info.angle = angle;
     mobj->info.attacker = curwpnplayer->mobj - mobjs;
@@ -226,6 +228,24 @@ static void spawnrocket(angle_t angle, float slope)
     
     level_placemobj(mobj);
     level_addmobjthinker(mobj);
+
+    tryx = mobj->info.x + mobj->info.xvel / 35.0 / 2;
+    tryy = mobj->info.y + mobj->info.yvel / 35.0 / 2;
+    if(move_validpos(mobj, tryx, tryy))
+    {
+        level_unplacemobj(mobj);
+        mobj->info.x = tryx;
+        mobj->info.y = tryy;
+        level_placemobj(mobj);
+    }
+    else
+    {
+        mobj->info.xvel = mobj->info.yvel = mobj->info.zvel = 0;
+        mobj->info.flags &= ~MF_MISSILE;
+        level_setmobjstate(mobj, mobjinfo[mobj->info.type].deathstate);
+        if(mobjinfo[mobj->info.type].deathsound)
+            snd_queueedict(mobjinfo[mobj->info.type].deathsound, mobj - mobjs);
+    }
 }
 
 void A_FireMissile()

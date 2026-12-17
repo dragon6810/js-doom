@@ -239,6 +239,7 @@ void loop(void)
     gatherinput();
     think(frametime, progtime);
 
+    screen_ticwipe(frametime);
     display(frametime, curtime, progtime);
 
     sendtoserver();
@@ -289,7 +290,6 @@ int main()
     net_init();
     snd_init();
     player_init();
-    draw_init();
     mainmenu_init();
 
     srand((unsigned int)time(NULL));
@@ -301,6 +301,7 @@ int main()
     wad_loadcolormap();
     screen_setpal(palettes[0]);
     mainmenu_findlumps();
+    draw_init();
     menu_init();
     intermission_init();
 

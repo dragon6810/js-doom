@@ -59,11 +59,11 @@ static void leaderboard_drawrow(int x, int y, int w, int index)
         return;
 
     snprintf(text, LEADERBOARD_COLUMNWIDTH+1, "%d", index + 1);
-    menu_drawtext(x + LEADERBOARD_COLUMNWIDTH * 0 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, text, false);
+    draw_drawtext(x + LEADERBOARD_COLUMNWIDTH * 0 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, text, false);
     snprintf(text, LEADERBOARD_COLUMNWIDTH+1, "%s", entry->name);
-    menu_drawtext(x + LEADERBOARD_COLUMNWIDTH * 1 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, text, false);
+    draw_drawtext(x + LEADERBOARD_COLUMNWIDTH * 1 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, text, false);
     snprintf(text, LEADERBOARD_COLUMNWIDTH+1, "%d", entry->frags);
-    menu_drawtext(x + LEADERBOARD_COLUMNWIDTH * 2 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, text, false);
+    draw_drawtext(x + LEADERBOARD_COLUMNWIDTH * 2 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, text, false);
 }
 
 void leaderboard_draw(void)
@@ -82,9 +82,9 @@ void leaderboard_draw(void)
     x = (drawscreen->w - w) / 2;
 
     draw_rect(LEADERBOARD_COLOR1, x, y, w, LEADERBOARD_ENTRYHEIGHT);
-    menu_drawtext(x + LEADERBOARD_COLUMNWIDTH * 0 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, columnnames[0], false);
-    menu_drawtext(x + LEADERBOARD_COLUMNWIDTH * 1 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, columnnames[1], false);
-    menu_drawtext(x + LEADERBOARD_COLUMNWIDTH * 2 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, columnnames[2], false);
+    draw_drawtext(x + LEADERBOARD_COLUMNWIDTH * 0 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, columnnames[0], false);
+    draw_drawtext(x + LEADERBOARD_COLUMNWIDTH * 1 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, columnnames[1], false);
+    draw_drawtext(x + LEADERBOARD_COLUMNWIDTH * 2 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, columnnames[2], false);
 
     for(i=0; i<MAX_CLIENT; i++)
     {

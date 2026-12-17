@@ -404,7 +404,7 @@ void render_drawthing(visthing_t* thing)
 
     if(thing->name[0])
     {
-        w = fixedmul(menu_gettextwidth(thing->name) << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
+        w = fixedmul(draw_gettextwidth(thing->name) << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
         h = MAX(fixedmul(8 << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT, 1);
         x1 = thing->x + thingw / 2 - w / 2;
 

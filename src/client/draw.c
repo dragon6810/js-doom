@@ -1,5 +1,8 @@
 #include "draw.h"
 
+#include <ctype.h>
+#include <string.h>
+
 #include "render.h"
 #include "screen.h"
 
@@ -8,6 +11,8 @@ uint8_t inverted[256];
 screen_t *drawscreen = NULL;
 bool dofuzz = false;
 unsigned int curfuzz = 0;
+
+lumpinfo_t *textlumps[256] = {};
 
 #define FUZZTABLE 50
 #define FUZZOFF 1
@@ -40,6 +45,8 @@ void draw_init(void)
 {
     int i, j;
 
+    char name[9];
+
     for(i=0; i<NUM_MC; i++)
         for(j=0; j<256; j++)
             transtbls[i][j] = j;
@@ -54,6 +61,12 @@ void draw_init(void)
     draw_remaprange(transtbls[MC_ORN], 112, 16, 212, 12);
     draw_remaprange(transtbls[MC_WHT], 112, 16, 80, 32);
     draw_remaprange(transtbls[MC_FRS], 112, 16, 152, 8);
+
+    for(i=0; i<256; i++)
+    {
+        snprintf(name, 9, "STCFN%03d", i);
+        textlumps[i] = wad_findlump(name, false);
+    }
 }
 
 void draw_rect(uint8_t col, int x, int y, int w, int h)
@@ -154,7 +167,7 @@ void draw_postcolumn(post_t* post, uint8_t* map, int x, int y1, int y2, fixed_t 
     int y;
 
     int screeny;
-    fixed_t tfrac, startfrac, lenfrac, posttop, postbottom, halfyfrac;
+    fixed_t tfrac, startfrac, lenfrac, posttop, halfyfrac;
     fixed_t y1frac, y2frac;
     int dst;
 
@@ -171,7 +184,6 @@ void draw_postcolumn(post_t* post, uint8_t* map, int x, int y1, int y2, fixed_t 
         posttop = fixedmul(startfrac - texmid, scale) + halfyfrac - (drawscreen->y << FIXEDSHIFT);
         if(posttop > y2frac)
             break;
-        postbottom = posttop + fixedmul(lenfrac, scale);
 
         if(posttop < y1frac)
         {
@@ -187,7 +199,7 @@ void draw_postcolumn(post_t* post, uint8_t* map, int x, int y1, int y2, fixed_t 
 
         if(dofuzz)
         {
-            draw_fuzzcolumn(x, y, MIN(((postbottom + FIXEDUNIT - 1) >> FIXEDSHIFT) - 1, y2));
+            draw_fuzzcolumn(x, y, y + fixedmul(lenfrac, scale));
         }
         else
         {
@@ -300,4 +312,163 @@ void draw_invertrect(int x1, int y1, int x2, int y2)
                 = invertedcolors[0][drawscreen->pixels[(y - drawscreen->y) * drawscreen->w + x]];
         }
     }
+}
+
+
+int draw_getcharwidth(char c)
+{
+trychar:
+    if(!textlumps[c])
+    {
+        if(c >= 'a' && c <= 'z')
+        {
+            c = toupper(c);
+            goto trychar;
+        }
+        if(c == ' ')
+            return 8;
+        return 0;
+    }
+
+    wad_cache(textlumps[c]);
+    return ((pic_t*)textlumps[c]->cache)->w;
+}
+
+int draw_gettextwidth(const char* text)
+{
+    const char *c;
+
+    int w;
+
+    if(!text)
+        return 0;
+
+    for(c=text, w=0; *c; c++)
+        w += draw_getcharwidth(*c);
+
+    return w;
+}
+
+static void draw_drawtextn(int x, int y, const char* text, int len, bool monospace)
+{
+    const char *c;
+
+    char curc;
+
+    for(c=text; c<text+len; c++)
+    {
+        curc = *c;
+    trychar:
+        if(!textlumps[curc])
+        {
+            if(curc >= 'a' && curc <= 'z')
+            {
+                curc = toupper(curc);
+                goto trychar;
+            }
+            if(curc == ' ')
+                x += 8;
+            continue;
+        }
+        wad_cache(textlumps[curc]);
+        draw_scaledpic(textlumps[curc]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
+        if(monospace)
+            x += 8;
+        else
+            x += ((pic_t*)textlumps[curc]->cache)->w;
+    }
+}
+
+void draw_drawtext(int x, int y, const char* text, bool monospace)
+{
+    if(!text)
+        return;
+
+    draw_drawtextn(x, y, text, strlen(text), monospace);
+}
+
+static int draw_nextline(const char* text, int width, int* linew)
+{
+    const char *c, *brk;
+
+    int w, brkw;
+
+    brk = NULL;
+    brkw = 0;
+    for(c=text, w=0; *c && *c != '\n'; c++)
+    {
+        if(*c == ' ')
+        {
+            brk = c;
+            brkw = w;
+        }
+
+        w += draw_getcharwidth(*c);
+        if(width > 0 && w > width && brk)
+        {
+            *linew = brkw;
+            return brk - text;
+        }
+    }
+
+    *linew = w;
+    return c - text;
+}
+
+static int draw_gettextlines(char* text, int width)
+{
+    const char *c;
+
+    int n, w;
+
+    if(!text)
+        return 0;
+
+    for(c=text, n=0; *c; n++)
+    {
+        c += draw_nextline(c, width, &w);
+        if(*c == ' ' || *c == '\n')
+            c++;
+    }
+
+    return n;
+}
+
+void draw_drawwrapped(char *text, align_e align, int xanchor, int width, int top)
+{
+    const char *c;
+
+    int len, w, x;
+
+    if(!text)
+        return;
+
+    for(c=text; *c; top+=LINEHEIGHT)
+    {
+        len = draw_nextline(c, width, &w);
+
+        switch(align)
+        {
+        case ALIGN_CENTER:
+            x = xanchor - w / 2;
+            break;
+        case ALIGN_RIGHT:
+            x = xanchor - w;
+            break;
+        default:
+            x = xanchor;
+            break;
+        }
+
+        draw_drawtextn(x, top, c, len, false);
+
+        c += len;
+        if(*c == ' ' || *c == '\n')
+            c++;
+    }
+}
+
+int draw_nlines(const char* text, int width)
+{
+    return draw_gettextlines(text, width);
 }

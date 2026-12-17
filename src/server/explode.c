@@ -10,6 +10,7 @@ static void explode_mobj(object_t* mobj, int dmg, object_t* exploder, object_t* 
         return;
 
     dist = MAX(fabsf(mobj->info.x-exploder->info.x), fabsf(mobj->info.y-exploder->info.y));
+    dist = MAX(dist - mobjinfo[mobj->info.type].radius, 0);
     attendmg = dmg - dist;
     if(attendmg <= 0)
         return;

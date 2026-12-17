@@ -4,6 +4,7 @@
 #include <SDL.h>
 
 #include "client.h"
+#include "rand.h"
 #include "round.h"
 
 SDL_Renderer *renderer;
@@ -14,6 +15,11 @@ screen_t screens[NUM_SCR] = {};
 
 bool palset = false;
 uint32_t curpal[256];
+
+bool wiping = false;
+uint32_t *wipesrc = NULL;
+int *wipey = NULL;
+float wipetime = 0;
 
 EMSCRIPTEN_KEEPALIVE
 void screen_init(int width, int height)
@@ -69,6 +75,20 @@ void screen_initscreens(void)
     screens[SCR_INTERMISSION].pixels = malloc(screens[SCR_INTERMISSION].w * screens[SCR_INTERMISSION].h * sizeof(uint8_t));
 }
 
+static void screen_drawwipe(void)
+{
+    int x, y;
+
+    int yoffs;
+
+    for(x=0; x<screenwidth; x++)
+    {
+        yoffs = MAX(wipey[x / 2], 0) * screenheight / 200;
+        for(y=yoffs; y<screenheight; y++)
+            pixels[y * screenwidth + x] = wipesrc[(y - yoffs) * screenwidth + x];
+    }
+}
+
 void screen_present(void)
 {
     int i, x, y, src, dst;
@@ -97,6 +117,7 @@ void screen_present(void)
             stopscr = SCR_INTERMISSION + 1;
             break;
         default:
+            startscr = stopscr = -1;
             break;
         }
         break;
@@ -115,6 +136,9 @@ void screen_present(void)
         }
     }
 
+    if(wiping)
+        screen_drawwipe();
+
     SDL_UpdateTexture(screenTexture, NULL, pixels, screenwidth * sizeof(uint32_t));
     SDL_RenderCopy(renderer, screenTexture, NULL, NULL);
     SDL_RenderPresent(renderer);
@@ -127,4 +151,59 @@ void screen_setpal(color_t* pal)
     palset = true;
     for(i=0; i<256; i++)
         curpal[i] = (int) pal[i].r << 16 | (int) pal[i].g << 8 | (int) pal[i].b;
+}
+
+void screen_wipe(void)
+{
+    int i;
+
+    if(wipesrc)
+        free(wipesrc);
+    if(wipey)
+        free(wipey);
+    wipesrc = malloc(screenwidth * screenheight * sizeof(uint32_t));
+    memcpy(wipesrc, pixels, screenwidth * screenheight * sizeof(uint32_t));
+    wipey = malloc(screenwidth / 2 * sizeof(int));
+    wipey[0] = -(mrand() & 15);
+    for(i=1; i<screenwidth/2; i++)
+        wipey[i] = CLAMP(wipey[i-1] + rand() % 3 - 1, -15, 0);
+
+    wiping = true;
+    wipetime = 0;
+}
+
+void screen_ticwipe(float ft)
+{
+    int i;
+
+    bool done;
+
+    if(!wiping)
+        return;
+
+    wipetime += ft;
+    while(wiping && wipetime >= 1.0 / 35.0)
+    {
+        wipetime -= 1.0 / 35.0;
+        done = true;
+        for(i=0; i<screenwidth/2; i++)
+        {
+            if(wipey[i] < 0)
+                wipey[i]++;
+            else if(wipey[i] < 200)
+                wipey[i] = MIN(wipey[i] + (wipey[i] < 16 ? wipey[i] + 1 : 8), 200);
+            else
+                continue;
+            done = false;
+        }
+        wiping = !done;
+    }
+
+    if(!wiping)
+    {
+        free(wipesrc);
+        free(wipey);
+        wipesrc = NULL;
+        wipey = NULL;
+    }
 }

@@ -139,6 +139,8 @@ static void* recvsetplayedict(void* buf, void* curpos, int len)
 
     for(i = serverconn.chan.inack + 1; i <= serverconn.chan.outseq; i++)
         memset(&inputwindow[i % PRED_WINDOW], 0, sizeof(playercmd_t));
+    
+    screen_wipe();
 
     return curpos;
 }
@@ -549,6 +551,7 @@ static void* recvclev(void* buf, void* curpos, int len)
     level_load(e, m);
     mus_start(e, m);
     roundphase = PHASE_PLAYING;
+    screen_wipe();
 
     free(oldgs.sectorinfos);
     free(newgs.sectorinfos);
@@ -711,6 +714,7 @@ static void recvpacket(void *buf, int len)
             mus_startlmp(wad_findlump("D_INTER", true));
             level_unload();
             roundphase = PHASE_INTERMISSION;
+            screen_wipe();
             break;
         case SVC_PHASETICS:
             roundtics = net_readi32(buf, curpos, len);

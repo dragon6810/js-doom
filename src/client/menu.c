@@ -5,14 +5,10 @@
 #include <string.h>
 
 #include "client.h"
-#include "draw.h"
 
 #define NSKULLFRAMES 2
-#define TEXTHEIGHT 7
-#define LINEHEIGHT (TEXTHEIGHT + 2)
 
 lumpinfo_t *skullframes[NSKULLFRAMES] = {};
-lumpinfo_t *textlumps[256] = {};
 lumpinfo_t *textboxbg[3] = {};
 
 void menu_init(void)
@@ -28,96 +24,9 @@ void menu_init(void)
         skullframes[i] = wad_findlump(name, true);
     }
 
-    for(i=0; i<256; i++)
-    {
-        snprintf(name, 9, "STCFN%03d", i);
-        textlumps[i] = wad_findlump(name, false);
-    }
-
     textboxbg[0] = wad_findlump("M_LSLEFT", true);
     textboxbg[1] = wad_findlump("M_LSCNTR", true);
     textboxbg[2] = wad_findlump("M_LSRGHT", true);
-}
-
-static int menu_getcharwidth(char c)
-{
-trychar:
-    if(!textlumps[c])
-    {
-        if(c >= 'a' && c <= 'z')
-        {
-            c = toupper(c);
-            goto trychar;
-        }
-        if(c == ' ')
-            return 8;
-        return 0;
-    }
-
-    wad_cache(textlumps[c]);
-    return ((pic_t*)textlumps[c]->cache)->w;
-}
-
-int menu_gettextwidth(const char* text)
-{
-    const char *c;
-
-    int w;
-
-    if(!text)
-        return 0;
-
-    for(c=text, w=0; *c; c++)
-        w += menu_getcharwidth(*c);
-
-    return w;
-}
-
-static int menu_nextline(const char* text, int width, int* linew)
-{
-    const char *c, *brk;
-
-    int w, brkw;
-
-    brk = NULL;
-    brkw = 0;
-    for(c=text, w=0; *c && *c != '\n'; c++)
-    {
-        if(*c == ' ')
-        {
-            brk = c;
-            brkw = w;
-        }
-
-        w += menu_getcharwidth(*c);
-        if(width > 0 && w > width && brk)
-        {
-            *linew = brkw;
-            return brk - text;
-        }
-    }
-
-    *linew = w;
-    return c - text;
-}
-
-static int menu_gettextlines(menuel_text_t* text)
-{
-    const char *c;
-
-    int n, w;
-
-    if(!text->text)
-        return 0;
-
-    for(c=text->text, n=0; *c; n++)
-    {
-        c += menu_nextline(c, text->width, &w);
-        if(*c == ' ' || *c == '\n')
-            c++;
-    }
-
-    return n;
 }
 
 static int menu_getbtnheight(menuel_button_t* btn)
@@ -139,7 +48,7 @@ static int menu_getbtnwidth(menuel_button_t* btn)
         return ((pic_t*)btn->lump->cache)->w;
     }
     else
-        return menu_gettextwidth(btn->text);
+        return draw_gettextwidth(btn->text);
 }
 
 static int menu_getelheight(menuel_t* menuel)
@@ -151,7 +60,7 @@ static int menu_getelheight(menuel_t* menuel)
     case MENUEL_TEXTBOX:
         return 14;
     case MENUEL_TEXT:
-        return menu_gettextlines(&menuel->text) * LINEHEIGHT;
+        return draw_nlines(menuel->text.text, menuel->text.width) * LINEHEIGHT;
     default:
         return 0;
     }
@@ -188,78 +97,6 @@ static int menu_getelleft(menuel_t* menuel)
     }
 }
 
-static void menu_drawtextn(int x, int y, const char* text, int len, bool monospace)
-{
-    const char *c;
-
-    char curc;
-
-    for(c=text; c<text+len; c++)
-    {
-        curc = *c;
-    trychar:
-        if(!textlumps[curc])
-        {
-            if(curc >= 'a' && curc <= 'z')
-            {
-                curc = toupper(curc);
-                goto trychar;
-            }
-            if(curc == ' ')
-                x += 8;
-            continue;
-        }
-        wad_cache(textlumps[curc]);
-        draw_scaledpic(textlumps[curc]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
-        if(monospace)
-            x += 8;
-        else
-            x += ((pic_t*)textlumps[curc]->cache)->w;
-    }
-}
-
-void menu_drawtext(int x, int y, const char* text, bool monospace)
-{
-    if(!text)
-        return;
-
-    menu_drawtextn(x, y, text, strlen(text), monospace);
-}
-
-static void menu_drawwrapped(menuel_t* el, int top)
-{
-    const char *c;
-
-    int len, w, x;
-
-    if(!el->text.text)
-        return;
-
-    for(c=el->text.text; *c; top+=LINEHEIGHT)
-    {
-        len = menu_nextline(c, el->text.width, &w);
-
-        switch(el->xalign)
-        {
-        case ALIGN_CENTER:
-            x = el->x - w / 2;
-            break;
-        case ALIGN_RIGHT:
-            x = el->x - w;
-            break;
-        default:
-            x = el->x;
-            break;
-        }
-
-        menu_drawtextn(x, top, c, len, false);
-
-        c += len;
-        if(*c == ' ' || *c == '\n')
-            c++;
-    }
-}
-
 static void menu_drawcursor(int x, int y, int w, int h)
 {
     draw_invertrect(x, y, x + w, y + h);
@@ -287,7 +124,7 @@ static void menu_drawel(menu_t* menu, float time, menuel_t* el)
             break;
         }
 
-        menu_drawtext(left, top, el->button.text, false);
+        draw_drawtext(left, top, el->button.text, false);
         break;
     case MENUEL_TEXTBOX:
         x = left;
@@ -312,12 +149,12 @@ static void menu_drawel(menu_t* menu, float time, menuel_t* el)
             draw_scaledpic(textboxbg[2]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
         }
 
-        menu_drawtext(left + 1, top + 4, el->textbox.text, true);
+        draw_drawtext(left + 1, top + 4, el->textbox.text, true);
         if(menu->selection == el - menu->els /* && ~((int) ((time - menu->timeofselection) * 2)) & 1*/)
             menu_drawcursor(left + 1 + el->textbox.cursor * 8, top + 4, el->textbox.cursor < el->textbox.max ? 8 : 1, 7);
         break;
     case MENUEL_TEXT:
-        menu_drawwrapped(el, top);
+        draw_drawwrapped(el->text.text, el->xalign, el->x, el->text.width, el->y);
         break;
     default:
         break;

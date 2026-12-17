@@ -901,7 +901,7 @@ static void level_damageplayer(object_t* obj, int dmg, object_t* inflictor, obje
     if(0 && obj->info.health < 0)
     {
         damager = level_findplayersrc(src);
-        if(damager)
+        if(damager && !damager->dumb)
             damager->info.frags++;
     }
 }
@@ -955,8 +955,6 @@ void level_damagemobj(object_t* obj, int dmg, object_t* inflictor, object_t* src
             snd_queueedict(mobjinfo[obj->info.type].deathsound, obj - mobjs);
         }
         obj->info.health = 0;
-        if(obj->player && src && src->player && !src->player->dumb)
-            src->player->info.frags++;
         return;
     }
 

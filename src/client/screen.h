@@ -27,8 +27,12 @@ extern int screenheight;
 
 extern screen_t screens[NUM_SCR];
 
+extern bool wiping;
+
 void screen_initscreens(void);
 void screen_present(void);
 void screen_setpal(color_t* pal);
+void screen_wipe(void);
+void screen_ticwipe(float ft);
 
 #endif
