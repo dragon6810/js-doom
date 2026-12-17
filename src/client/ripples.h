@@ -3,12 +3,13 @@
 
 #include "wad.h"
 
-#define NLIQUIDFRAMES 3
+#define NLIQUIDFRAMES 4
 
 typedef struct
 {
     int cur;
     int h[2][FLAT_RES*FLAT_RES];
+    int nframes;
     lumpinfo_t *flats[NLIQUIDFRAMES];
     uint8_t data[FLAT_RES*FLAT_RES];
     float tictime;

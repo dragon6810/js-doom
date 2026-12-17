@@ -503,10 +503,12 @@ static bool usecol(float x1, float y1, float x2, float y2, linedef_t* line, floa
         case 26:
         case 27:
         case 28:
+        case 29:
         case 31:
         case 32:
         case 33:
         case 34:
+        case 42:
         case 61:
         case 63:
         case 103:

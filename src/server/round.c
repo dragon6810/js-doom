@@ -73,9 +73,39 @@ void server_finishround(void)
     level_unload();
 }
 
+#define NMAPPOOL 10
+
+int mappool[NMAPPOOL][2] =
+{
+    {1, 1},
+    {1, 3},
+    {1, 4},
+    {1, 7},
+    {1, 8},
+    {2, 2},
+    {2, 5},
+    {2, 7},
+    {3, 1},
+    {3, 6},
+};
+
 void server_newround(void)
 {
-    level_map = prand() % 9;
+    int tries;
+    int pick;
+
+    tries = 2;
+    while(tries--)
+    {
+        pick = prand() % NMAPPOOL;
+        if(mappool[pick][0] != level_episode)
+            break;
+        if(mappool[pick][1] != level_map)
+            break;
+    }
+
+    level_episode = mappool[pick][0];
+    level_map = mappool[pick][1];
     server_clev(level_episode, level_map);
 }
 

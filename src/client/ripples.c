@@ -17,11 +17,13 @@ ripple_t ripples[NRIPPLE] = {};
 static float switchtimer = 0;
 static int curframe = 0;
 
+static const char *liquidnames[NRIPPLE] = { "NUKAGE", "BLOOD", "LAVA", "FWATER" };
+
 void ripple_init(void)
 {
-    int i;
+    int i, j;
 
-    char name[8];
+    char name[9];
 
     for(i=0; i<NRIPPLE; i++)
     {
@@ -30,18 +32,15 @@ void ripple_init(void)
         memset(ripples[i].h[1], 0, sizeof(ripples[i].h[1]));
         memset(ripples[i].data, 0, sizeof(ripples[i].data));
         ripples[i].tictime = 0;
-    }
 
-    for(i=0; i<NLIQUIDFRAMES; i++)
-    {
-        snprintf(name, sizeof(name), "NUKAGE%d", i + 1);
-        ripples[RIPPLE_NUK].flats[i] = wad_findlump(name, true);
-        snprintf(name, sizeof(name), "BLOOD%d", i + 1);
-        ripples[RIPPLE_BLOOD].flats[i] = wad_findlump(name, true);
-        snprintf(name, sizeof(name), "LAVA%d", i + 1);
-        ripples[RIPPLE_LAVA].flats[i] = wad_findlump(name, true);
-        snprintf(name, sizeof(name), "FWATER%d", i + 1);
-        ripples[RIPPLE_WATER].flats[i] = wad_findlump(name, true);
+        memset(ripples[i].flats, 0, sizeof(ripples[i].flats));
+        for(j=0; j<NLIQUIDFRAMES; j++)
+        {
+            snprintf(name, sizeof(name), "%s%d", liquidnames[i], j + 1);
+            if(!(ripples[i].flats[j] = wad_findlump(name, true)))
+                break;
+        }
+        ripples[i].nframes = j;
     }
 }
 
@@ -62,6 +61,11 @@ static void ripple_stepripple(ripple_t* ripple, float ft)
 
     int i, v;
     int *cur, *old;
+    uint8_t *flat;
+
+    if(!ripple->nframes)
+        return;
+
     ripple->tictime += ft;
 
     for(; ripple->tictime >= RIPPLETIME; ripple->tictime -= RIPPLETIME)
@@ -87,14 +91,15 @@ static void ripple_stepripple(ripple_t* ripple, float ft)
             ripple_drop(ripple->h[ripple->cur]);
     }
 
-    wad_cache(ripple->flats[0]);
+    wad_cache(ripple->flats[curframe % ripple->nframes]);
+    flat = ripple->flats[curframe % ripple->nframes]->cache;
     for(y=0; y<FLAT_RES; y++)
     {
         for(x=0; x<FLAT_RES; x++)
         {
             i = y * FLAT_RES + x;
             v = CLAMP(ripple->h[ripple->cur][i] / (1 << WARPSHIFT), -WARPMAX, WARPMAX);
-            ripple->data[i] = ((uint8_t*)ripple->flats[curframe]->cache)[((y - v) & 63) * FLAT_RES + ((x + v) & 63)];
+            ripple->data[i] = flat[((y - v) & 63) * FLAT_RES + ((x + v) & 63)];
         }
     }
 }
@@ -109,7 +114,6 @@ void ripple_step(float ft)
         switchtimer -= 8.0 / 35.0;
         //curframe++;
     }
-    curframe %= NLIQUIDFRAMES;
 
     for(i=0; i<NRIPPLE; i++)
         ripple_stepripple(&ripples[i], ft);
