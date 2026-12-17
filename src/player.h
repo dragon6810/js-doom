@@ -32,6 +32,7 @@ typedef struct
     int frags;
     wpnst_t weapon;
     float shadowtime; // 0 if shadow is off, otherwise countdown in seconds
+    float berserktime; // <0 = no berserk, zero and up is # of seconds with berserk
 } playerinfo_t;
 
 typedef struct

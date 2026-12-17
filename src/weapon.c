@@ -42,7 +42,7 @@ void weapon_docmd(wpnst_t* state, int presses, int switchwpn)
 
     if(switchwpn == WEAPON_FIST && curwpnplayer->info.weapons & (1<<WEAPON_SAW))
     {
-        if(state->cur != WEAPON_SAW)
+        if(state->cur != WEAPON_SAW && curwpnplayer->info.berserktime < 0)
             switchwpn = WEAPON_SAW;
     }
 

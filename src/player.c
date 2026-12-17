@@ -39,6 +39,8 @@ void player_init(void)
     defaultplayerinfo.ammo[AMMO_SHEL] = 0;
     defaultplayerinfo.ammo[AMMO_ROCK] = 0;
     defaultplayerinfo.ammo[AMMO_CELL] = 0;
+    defaultplayerinfo.shadowtime = 0;
+    defaultplayerinfo.berserktime = -1;
 }
 
 bool player_think(playerthink_t* thinker, float frametime, float progtime)
@@ -57,6 +59,9 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
         thinker->player->info.shadowtime = 0;
         thinker->player->mobj->info.flags &= ~MF_SHADOW;
     }
+
+    if(!thinker->player->dumb && thinker->player->info.berserktime >= 0)
+        thinker->player->info.berserktime += frametime;
 
     curwpnplayer = thinker->player;
 
@@ -367,6 +372,10 @@ void player_pickupcol(object_t* obj)
     case SPR_PINS:
         curplayer->info.shadowtime = 60;
         curplayer->mobj->info.flags |= MF_SHADOW;
+        break;
+    case SPR_PSTR:
+        curplayer->info.berserktime = 0;
+        curplayer->info.weapon.pend = WEAPON_FIST;
         break;
     default:
         return;

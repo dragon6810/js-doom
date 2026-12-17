@@ -35,16 +35,21 @@ void A_Punch(void)
     float slope;
     angle_t angle;
     netbuf_t buf;
+    int dmg;
 
     if(!curwpnplayer || !curwpnplayer->mobj)
         return;
+
+    dmg = 2 * (prand() % 10 + 1);
+    if(curwpnplayer->info.berserktime >= 0)
+        dmg *= 10;
 
     edict = (int)(curwpnplayer->mobj - mobjs);
     level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK2);
 
     angle = curwpnplayer->mobj->info.angle;
     slope = lineatk_findslope(curwpnplayer->mobj, curwpnplayer->mobj->info.angle);
-    lineatk(2 * (prand() % 10 + 1), curwpnplayer->mobj, angle, 64, slope);
+    lineatk(dmg, curwpnplayer->mobj, angle, 64, slope);
 
     if(lineatkobj)
     {

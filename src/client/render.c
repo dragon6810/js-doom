@@ -949,7 +949,7 @@ void render_segrange(int x1, int x2, seg_t* seg)
         ceildata = seg->frontside->sector->ceiltex->cache;
         for(i=0; i<NRIPPLE; i++)
         {
-            for(j=0; j<NLIQUIDFRAMES; j++)
+            for(j=0; j<ripples[i].nframes; j++)
             {
                 if(ripples[i].flats[j] != seg->frontside->sector->ceiltex)
                     continue;
@@ -968,7 +968,7 @@ void render_segrange(int x1, int x2, seg_t* seg)
         floordata = seg->frontside->sector->floortex->cache;
         for(i=0; i<NRIPPLE; i++)
         {
-            for(j=0; j<NLIQUIDFRAMES; j++)
+            for(j=0; j<ripples[i].nframes; j++)
             {
                 if(ripples[i].flats[j] != seg->frontside->sector->floortex)
                     continue;

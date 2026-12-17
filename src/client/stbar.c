@@ -208,6 +208,7 @@ bool stbar_think(stthink_t* thinker, float ft, float progt)
 {
     int palindex;
     int dmg;
+    int berserkfade;
     bool spawned;
 
     if(!player.mobj)
@@ -227,9 +228,12 @@ bool stbar_think(stthink_t* thinker, float ft, float progt)
     thinker->dmgfade += dmg;
 
     palindex = 0;
-    if(roundphase == PHASE_PLAYING && thinker->dmgfade > 0)
+    if(roundphase == PHASE_PLAYING && (thinker->dmgfade > 0 || player.info.berserktime > 0))
     {
         palindex = ((int) thinker->dmgfade + 7) / 8;
+        berserkfade = 12 - ((int) (player.info.berserktime * 35.0) >> 6);
+        if (berserkfade > palindex)
+            palindex = berserkfade;
         if(palindex >= 8)
             palindex = 7;
         palindex++;
