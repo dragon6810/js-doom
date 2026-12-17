@@ -1,6 +1,10 @@
 #ifndef _STBAR_H
 #define _STBAR_H
 
+#include <stdbool.h>
+
+extern bool stbar_justreset;
+
 // call on wad load or screen resize
 void stbar_init(void);
 void stbar_makethink(void);

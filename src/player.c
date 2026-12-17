@@ -376,6 +376,8 @@ void player_pickupcol(object_t* obj)
     case SPR_PSTR:
         curplayer->info.berserktime = 0;
         curplayer->info.weapon.pend = WEAPON_FIST;
+        if(curplayer->mobj->info.health < 100)
+            curplayer->mobj->info.health = 100;
         break;
     default:
         return;

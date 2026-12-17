@@ -123,6 +123,8 @@ lumpinfo_t *facebg;
 
 lumpinfo_t *curface;
 
+bool stbar_justreset = false;
+
 void stbar_init(void)
 {
     int i;
@@ -209,6 +211,7 @@ bool stbar_think(stthink_t* thinker, float ft, float progt)
     int palindex;
     int dmg;
     int berserkfade;
+    int redcnt;
     bool spawned;
 
     if(!player.mobj)
@@ -227,20 +230,24 @@ bool stbar_think(stthink_t* thinker, float ft, float progt)
         dmg = 0;
     thinker->dmgfade += dmg;
 
-    palindex = 0;
-    if(roundphase == PHASE_PLAYING && (thinker->dmgfade > 0 || player.info.berserktime > 0))
+    if(stbar_justreset)
+        thinker->dmgfade = 0;
+
+    redcnt = thinker->dmgfade;
+    if(player.info.berserktime >= 0)
     {
-        palindex = ((int) thinker->dmgfade + 7) / 8;
         berserkfade = 12 - ((int) (player.info.berserktime * 35.0) >> 6);
-        if (berserkfade > palindex)
-            palindex = berserkfade;
+        if(berserkfade > redcnt)
+            redcnt = berserkfade;
+    }
+
+    palindex = 0;
+    if(roundphase == PHASE_PLAYING && redcnt > 0)
+    {
+        palindex = (redcnt + 7) / 8;
         if(palindex >= 8)
             palindex = 7;
         palindex++;
-
-        thinker->dmgfade -= ft * 35;
-        if(thinker->dmgfade < 0)
-            thinker->dmgfade = 0;
     }
     else if(roundphase == PHASE_PLAYING && player.pickupcnt >= 1)
     {
@@ -250,9 +257,14 @@ bool stbar_think(stthink_t* thinker, float ft, float progt)
         palindex += 9;
     }
 
+    thinker->dmgfade -= ft * 35;
+    if(thinker->dmgfade < 0)
+        thinker->dmgfade = 0;
     player.pickupcnt -= ft * 35;
     if(player.pickupcnt < 0)
         player.pickupcnt = 0;
+    
+    stbar_justreset = false;
 
     screen_setpal(palettes[palindex]);
 

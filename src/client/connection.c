@@ -142,6 +142,8 @@ static void* recvsetplayedict(void* buf, void* curpos, int len)
     
     screen_wipe();
 
+    stbar_justreset = true;
+
     return curpos;
 }
 
@@ -587,6 +589,8 @@ static void* recvclev(void* buf, void* curpos, int len)
     for(i=0; i<=mobjmax; i++)
         oldgs.mobjs[i] = newgs.mobjs[i] = mobjs[i].info;
 
+    stbar_justreset = true;
+
     return curpos;
 }
 
@@ -720,6 +724,7 @@ static void recvpacket(void *buf, int len)
             level_unload();
             roundphase = PHASE_INTERMISSION;
             screen_wipe();
+            stbar_justreset = true;
             break;
         case SVC_PHASETICS:
             roundtics = net_readi32(buf, curpos, len);
