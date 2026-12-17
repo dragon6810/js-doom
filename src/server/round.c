@@ -29,6 +29,7 @@ void server_clev(int ep, int map)
         if(clients[i].state != CLSTATE_CONNECTED)
             continue;
 
+        clients[i].player.info.frags = 0;
         spawnplayer(&clients[i]);
         leaderboard[i].frags = 0;
         clients[i].firstdeltaseq = INT_MAX;

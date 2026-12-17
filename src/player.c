@@ -379,6 +379,10 @@ void player_pickupcol(object_t* obj)
         if(curplayer->mobj->info.health < 100)
             curplayer->mobj->info.health = 100;
         break;
+    case SPR_PLAS:
+        if(!player_pickupwpn(WEAPON_PLASMA))
+            return;
+        sound = sfx_wpnup;
     default:
         return;
     }

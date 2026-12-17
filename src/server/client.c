@@ -764,6 +764,7 @@ static void processhandshake(int dc, void* buf, int len)
     
     memset(&clients[i].chan, 0, sizeof(netchan_t));
     netchan_recv(&clients[i].chan, buf, len);
+    clients[i].player.info.frags = 0;
 
     netbuf_init(&reply);
     netbuf_writeu8(&reply, SVC_HANDSHAKE);
@@ -885,6 +886,7 @@ static startloc_t* findstart(void)
 void spawnplayer(client_t* client)
 {
     int edict;
+    int frags;
 
     startloc_t *start;
 
@@ -899,8 +901,10 @@ void spawnplayer(client_t* client)
     if(client->player.mobj)
         client->player.mobj->player = NULL;
 
+    frags = client->player.info.frags;
     memset(&client->player, 0, sizeof(player_t));
     player_initinfo(&client->player.info);
+    client->player.info.frags = frags;
     player_addthinker(&client->player);
     client->player.mobj = &mobjs[edict];
     memset(client->player.mobj, 0, sizeof(object_t));

@@ -86,6 +86,7 @@ static void* recvsetplayedict(void* buf, void* curpos, int len)
 {
     int i;
     int edict;
+    int frags;
     float spawnx, spawny;
     angle_t spawnangle;
 
@@ -109,7 +110,9 @@ static void* recvsetplayedict(void* buf, void* curpos, int len)
     serverconn.edict = edict;
     player.mobj = &mobjs[edict];
     level_unplacemobj(player.mobj);
+    frags = player.info.frags;
     player_initinfo(&player.info);
+    player.info.frags = frags;
 
     memset(player.mobj, 0, sizeof(object_t));
     player.mobj->player = &player;
@@ -588,6 +591,10 @@ static void* recvclev(void* buf, void* curpos, int len)
 
     for(i=0; i<=mobjmax; i++)
         oldgs.mobjs[i] = newgs.mobjs[i] = mobjs[i].info;
+
+    player.info.frags = 0;
+    for(i=0; i<MAX_CLIENT; i++)
+        leaderboard[i].frags = newgs.leaderboard[i].frags = 0;
 
     stbar_justreset = true;
 
