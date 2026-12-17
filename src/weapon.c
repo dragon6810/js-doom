@@ -37,6 +37,15 @@ void weapon_docmd(wpnst_t* state, int presses, int switchwpn)
 
     def = &wpndefs[state->cur];
 
+    if(switchwpn != WEAPON_NONE && !INRANGE(switchwpn, WEAPON_FIST, WEAPON_SAW-1))
+        return;
+
+    if(switchwpn == WEAPON_FIST && curwpnplayer->info.weapons & (1<<WEAPON_SAW))
+    {
+        if(state->cur != WEAPON_SAW)
+            switchwpn = WEAPON_SAW;
+    }
+
     if(state->cur != switchwpn && INRANGE(switchwpn, 0, NUM_WEAPONS-1) && (curwpnplayer->info.weapons & (1 << switchwpn)))
         state->pend = switchwpn;
     
