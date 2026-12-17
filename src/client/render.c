@@ -1010,6 +1010,8 @@ void render_segrange(int x1, int x2, seg_t* seg)
     }
 
     sbase = seg->frontside->xoffs + seg->offset;
+    if(seg->line->special == 48)
+        sbase += curprogtime * 35.0;
 
     drewtop = drewbottom = false;
     for(x=x1; x<=x2; x++, top+=topstep, midheight+=midhstep, scale+=scalestep)
