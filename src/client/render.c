@@ -36,6 +36,8 @@ uint8_t *scalemap[LIGHTLEVELS][SCALEBANDS];
 uint8_t *zmap[LIGHTLEVELS][ZBANDS];
 int muzzlelight = 0;
 
+static float curprogtime = 0;
+
 typedef struct
 {
     int16_t x1, x2;
@@ -1542,6 +1544,7 @@ void render_setup(void)
 
 void render(float progtime)
 {
+    curprogtime = progtime;
     drawscreen = &screens[SCR_LVL];
     render_setup();
     render_node(nnodes-1);   

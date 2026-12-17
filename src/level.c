@@ -503,6 +503,8 @@ bool level_traverseline(float x1, float y1, float x2, float y2, bool noearlyexit
 
         if(bx == ex && by == ey)
             break;
+        if(MIN(tmaxx, tmaxy) > 1)
+            break;
 
         if(tmaxx < tmaxy)
         {
@@ -898,10 +900,10 @@ static void level_damageplayer(object_t* obj, int dmg, object_t* inflictor, obje
     if(!obj->player->info.armor)
         obj->player->info.flags &= ~PFLAG_BLUARMOR;
 
-    if(0 && obj->info.health < 0)
+    if(obj->info.health <= 0)
     {
         damager = level_findplayersrc(src);
-        if(damager && !damager->dumb)
+        if(damager && damager != obj->player && !damager->dumb)
             damager->info.frags++;
     }
 }

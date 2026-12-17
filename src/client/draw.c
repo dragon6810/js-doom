@@ -199,7 +199,7 @@ void draw_postcolumn(post_t* post, uint8_t* map, int x, int y1, int y2, fixed_t 
 
         if(dofuzz)
         {
-            draw_fuzzcolumn(x, y, y + fixedmul(lenfrac, scale));
+            draw_fuzzcolumn(x, y, MIN(y2, y + (lenfrac - tfrac + iscale - 1) / iscale - 1));
         }
         else
         {
