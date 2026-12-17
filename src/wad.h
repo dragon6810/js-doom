@@ -12,6 +12,7 @@
 #define TOTAL_COLORMAP 34
 #define NUM_PAL 14
 #define LIGHTMAP 32
+#define FLAT_RES 64
 
 typedef struct
 {

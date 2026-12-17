@@ -23,6 +23,7 @@
 #include "predict.h"
 #include "rand.h"
 #include "render.h"
+#include "ripples.h"
 #include "round.h"
 #include "screen.h"
 #include "snd.h"
@@ -195,6 +196,7 @@ static void display(float frametime, float curtime, float progtime)
             viewz = player_getviewheight(&mobjs[serverconn.edict], progtime, frametime);
             viewangle = mobjs[serverconn.edict].info.angle;
             snd_update(viewx, viewy, viewangle);
+            ripple_step(frametime);
             render(progtime);
             hud_draw();
             if(openleaderboard)
@@ -304,6 +306,7 @@ int main()
     draw_init();
     menu_init();
     intermission_init();
+    ripple_init();
 
     mus_init();
     mus_startlmp(wad_findlump("D_INTRO", true));

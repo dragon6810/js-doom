@@ -9,6 +9,7 @@
 #include "draw.h"
 #include "level.h"
 #include "menu.h"
+#include "ripples.h"
 #include "screen.h"
 #include "tex.h"
 #include "visweapon.h"
@@ -71,7 +72,7 @@ typedef struct
     int16_t *tops;
     int16_t *bottoms;
     float z; // relative to viewz
-    lumpinfo_t *flat;
+    uint8_t *data;
     int baselight;
 } visplane_t;
 
@@ -588,7 +589,7 @@ void render_drawspan(visplane_t* plane, int y, int x1, int x2)
     {
         s = (wxf >> FIXEDSHIFT) & (FLAT_RES - 1);
         t = (wyf >> FIXEDSHIFT) & (FLAT_RES - 1);
-        drawscreen->pixels[y * screenwidth + x] = map[((uint8_t*) plane->flat->cache)[t * FLAT_RES + s]];
+        drawscreen->pixels[y * screenwidth + x] = map[((uint8_t*) plane->data)[t * FLAT_RES + s]];
     }
 }
 
@@ -627,13 +628,12 @@ void render_drawplane(visplane_t* plane)
 {
     int x, y;
 
-    if(plane->flat == skylump)
+    wad_cache(skylump);
+    if(plane->data == skylump->cache)
     {
         render_drawskyplane(plane);
         return;
     }
-
-    wad_cache(plane->flat);
 
     x = plane->x1;
     while(x <= plane->x2 && (plane->tops[x] == -1 || plane->bottoms[x] == -1))
@@ -744,7 +744,7 @@ visplane_t* render_splitplane(visplane_t* plane, int x1, int x2)
         visplanes[nvisplanes].x1 = x1;
         visplanes[nvisplanes].x2 = x2;
         visplanes[nvisplanes].z = plane->z;
-        visplanes[nvisplanes].flat = plane->flat;
+        visplanes[nvisplanes].data = plane->data;
         visplanes[nvisplanes].baselight = plane->baselight;
         return &visplanes[nvisplanes++];
     }
@@ -754,16 +754,17 @@ visplane_t* render_splitplane(visplane_t* plane, int x1, int x2)
     return plane;
 }
 
-visplane_t* render_getvisplane(float z, lumpinfo_t* flat, int light)
+visplane_t* render_getvisplane(float z, uint8_t* data, int light)
 {
     int i;
 
     // these aren't a concern for merging sky planes
-    if(flat == skylump)
+    wad_cache(skylump);
+    if(data == skylump->cache)
         z = light = 0;
 
     for(i=nvisplanes-1; i>=0; i--)
-        if(visplanes[i].z == z && visplanes[i].flat == flat && visplanes[i].baselight == light)
+        if(visplanes[i].z == z && visplanes[i].data == data && visplanes[i].baselight == light)
             return &visplanes[i];
 
     if(nvisplanes >= MAX_VISPLANE)
@@ -774,7 +775,7 @@ visplane_t* render_getvisplane(float z, lumpinfo_t* flat, int light)
     
     visplanes[nvisplanes].x1 = visplanes[nvisplanes].x2 = -1;
     visplanes[nvisplanes].z = z;
-    visplanes[nvisplanes].flat = flat;
+    visplanes[nvisplanes].data = data;
     visplanes[nvisplanes].baselight = light;
     return &visplanes[nvisplanes++];
 }
@@ -803,6 +804,7 @@ static fixed_t render_calcscale(angle_t angle, angle_t normal, fixed_t dist)
 
 void render_segrange(int x1, int x2, seg_t* seg)
 {
+    int i, j;
     int x, y;
 
     fixed_t portaltop, portalbottom, worldtop, worldbottom;
@@ -822,6 +824,7 @@ void render_segrange(int x1, int x2, seg_t* seg)
     uint8_t *column;
     int sectorlight, baselight, lightindex;
     uint8_t *map;
+    uint8_t *ceildata, *floordata;
     
     a1 = xtoangle[x1] + viewangle;
     a2 = xtoangle[x2] + viewangle;
@@ -934,12 +937,40 @@ void render_segrange(int x1, int x2, seg_t* seg)
     floorplane = ceilplane = NULL;
     if(drawceil)
     {
-        ceilplane = render_getvisplane(seg->frontside->sector->ceilheight - viewz, seg->frontside->sector->ceiltex, sectorlight);
+        wad_cache(seg->frontside->sector->ceiltex);
+        ceildata = seg->frontside->sector->ceiltex->cache;
+        for(i=0; i<NRIPPLE; i++)
+        {
+            for(j=0; j<NLIQUIDFRAMES; j++)
+            {
+                if(ripples[i].flats[j] != seg->frontside->sector->ceiltex)
+                    continue;
+                ceildata = ripples[i].data;
+                break;
+            }
+            if(ceildata == ripples[i].data)
+                break;
+        }
+        ceilplane = render_getvisplane(seg->frontside->sector->ceilheight - viewz, ceildata, sectorlight);
         ceilplane = render_splitplane(ceilplane, x1, x2);
     }
     if(drawfloor)
     {
-        floorplane = render_getvisplane(seg->frontside->sector->floorheight - viewz, seg->frontside->sector->floortex, sectorlight);
+        wad_cache(seg->frontside->sector->floortex);
+        floordata = seg->frontside->sector->floortex->cache;
+        for(i=0; i<NRIPPLE; i++)
+        {
+            for(j=0; j<NLIQUIDFRAMES; j++)
+            {
+                if(ripples[i].flats[j] != seg->frontside->sector->floortex)
+                    continue;
+                floordata = ripples[i].data;
+                break;
+            }
+            if(floordata == ripples[i].data)
+                break;
+        }
+        floorplane = render_getvisplane(seg->frontside->sector->floorheight - viewz, floordata, sectorlight);
         floorplane = render_splitplane(floorplane, x1, x2);
     }
 
