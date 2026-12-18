@@ -1134,6 +1134,10 @@ bool level_trigger(object_t* user, int sectag, int special, linedef_t* triggerli
             special_teleport(user, sec, special, frombehind);
             break;
         case 10:
+        case 53:
+        case 54:
+        case 87:
+        case 89:
         case 88:
             special_plat(user, sec, special);
             break;

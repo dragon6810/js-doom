@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "player.h"
+#include "rand.h"
 #include "snd.h"
 #include "think.h"
 
@@ -31,10 +32,12 @@ typedef struct
 {
     thinker_t thinker;
     int state; // 1 -> raising, 0 -> open, -1 -> lowering
+    int oldstate;
     float waitduration;
     float waittimer;
     float speed;
     float bottom, top;
+    bool perpetual;
     sector_t *sector;
 } platthink_t;
 
@@ -191,20 +194,33 @@ bool platthink(platthink_t* thinker, float ft, float progtime)
         thinker->sector->floorheight -= thinker->speed * ft;
         if(thinker->sector->floorheight <= thinker->bottom)
         {
+            sectorsound(thinker->sector, sfx_pstop);
+            if(thinker->perpetual)
+                thinker->oldstate = 1;
             thinker->state = 0;
             thinker->waittimer = thinker->waitduration;
             thinker->sector->floorheight = thinker->bottom;
-            sectorsound(thinker->sector, sfx_pstop);
         }
 
         return false;
     case 0:
+        if(thinker->waittimer == -1)
+            return false;
+
         thinker->waittimer -= ft;
 
         if(thinker->waittimer <= 0)
         {
-            thinker->state = 1;
             sectorsound(thinker->sector, sfx_pstart);
+            if(thinker->perpetual)
+            {
+                thinker->bottom = MIN(level_getlowestneighborfloor(thinker->sector), thinker->sector->floorheight);
+                thinker->top = MAX(level_gethighestneighborfloor(thinker->sector), thinker->sector->floorheight);
+                thinker->state = thinker->oldstate;
+                thinker->oldstate = 0;
+            }
+            else
+                thinker->state = 1;
         }
 
         return false;
@@ -222,7 +238,14 @@ bool platthink(platthink_t* thinker, float ft, float progtime)
         {
             thinker->sector->floorheight = thinker->top;
             sectorsound(thinker->sector, sfx_pstop);
-            return true;
+            if(thinker->perpetual)
+            {
+                thinker->oldstate = -1;
+                thinker->state = 0;
+                thinker->waittimer = thinker->waitduration;
+            }
+            else
+                return true;
         }
 
         return false;
@@ -1349,9 +1372,6 @@ bool special_plat(object_t* user, sector_t* sec, int special)
 {
     platthink_t *think;
 
-    if(sec->thinker)
-        return false;
-
     if(!user || !user->player)
     {
         switch(special)
@@ -1367,11 +1387,85 @@ bool special_plat(object_t* user, sector_t* sec, int special)
     {
     case 10:
     case 21:
+    case 53:
+    case 54:
+    case 87:
+    case 89:
     case 62:
     case 88:
         break;
     default:
         return false;
+    }
+
+    switch(special)
+    {
+    case 53:
+    case 87:
+        if(sec->thinker)
+        {
+            think = (platthink_t*) sec->thinker;
+            if(think->thinker.func == platthink && think->perpetual)
+            {
+                if(think->state != 0 || think->waittimer != -1)
+                    return false;
+                think->state = think->oldstate;
+                think->oldstate = 0;
+                return true;
+            }
+            else
+                return false;
+        }
+
+        think = calloc(1, sizeof(platthink_t));
+        sec->thinker = think;
+
+        think->thinker.func = (thinkfunc_t) platthink;
+        think->thinker.freefunc = (thinkfreefunc_t) platthinkfree;
+        think->state = prand() & 1 ? 1 : -1;
+        think->oldstate = 0;
+        think->waitduration = 3.0;
+        think->speed = 1.0 * 35.0;
+        think->bottom = MIN(level_getlowestneighborfloor(sec), sec->floorheight);
+        think->top = MAX(level_gethighestneighborfloor(sec), sec->floorheight);
+        think->sector = sec;
+        think->perpetual = true;
+
+        sectorsound(sec, sfx_pstart);
+        addthinker(think);
+
+        break;
+    case 54:
+    case 89:
+        if(!sec->thinker)
+            return true;
+        if(sec->thinker->func != platthink || !((platthink_t*)sec->thinker)->perpetual)
+            return false;
+        
+        sectorsound(sec, sfx_pstop);
+        if(((platthink_t*)sec->thinker)->state)
+            ((platthink_t*)sec->thinker)->oldstate = ((platthink_t*)sec->thinker)->state;
+        ((platthink_t*)sec->thinker)->state = 0;
+        ((platthink_t*)sec->thinker)->waittimer = -1;
+
+        return true;
+    default:
+        break;
+    }
+
+    if(sec->thinker)
+    {
+        think = (platthink_t*) sec->thinker;
+        if(think->thinker.func == platthink && !think->perpetual)
+        {
+            if(think->state == 0)
+                think->state = -1;
+            else
+                think->state = -think->state;
+            return true;
+        }
+        else
+            return false;
     }
 
     think = calloc(1, sizeof(platthink_t));
@@ -1380,11 +1474,13 @@ bool special_plat(object_t* user, sector_t* sec, int special)
     think->thinker.func = (thinkfunc_t) platthink;
     think->thinker.freefunc = (thinkfreefunc_t) platthinkfree;
     think->state = -1;
-    think->waitduration = 105.0 / 35.0;
+    think->oldstate = 0;
+    think->waitduration = 3.0;
     think->speed = 4.0 * 35.0;
     think->bottom = level_getlowestneighborfloor(sec);
     think->top = sec->floorheight;
     think->sector = sec;
+    think->perpetual = false;
 
     sectorsound(sec, sfx_pstart);
     addthinker(think);
