@@ -850,6 +850,70 @@ bool level_mobjstuckinsector(sector_t* sector)
     return false;
 }
 
+void level_mobjcrushblock(int bx, int by)
+{
+    int edict;
+    object_t *obj, *blood;
+
+    block_t *blk;
+
+    if(bx < 0 || by < 0 || bx >= blockmap.w || by >= blockmap.h)
+        return;
+
+    blk = &blockmap.blks[by * blockmap.w + bx];
+    for(obj=blk->mobjs; obj; obj=obj->bnext)
+    {
+        level_mobjheights(obj);
+        if(mobjceilheight - mobjfloorheight >= mobjinfo[obj->info.type].height)
+            continue;
+        
+        if(obj->info.health <= 0)
+        {
+            obj->info.state = S_GIBS;
+            obj->info.flags &= ~MF_SOLID;
+            obj->info.height = 0;
+            continue;
+        }
+
+        if(~obj->info.flags & MF_SHOOTABLE)
+            continue;
+        
+        level_damagemobj(obj, 10, NULL, NULL);
+        edict = level_findnewedict();
+        if(edict < 0)
+            return;
+        blood = &mobjs[edict];
+
+        memset(blood, 0, sizeof(object_t));
+        blood->info.exists = true;
+        blood->info.type = MT_BLOOD;
+        blood->info.x = obj->info.x;
+        blood->info.y = obj->info.y;
+        blood->info.z = obj->info.z + obj->info.height / 2;
+        blood->info.attacker = -1;
+        blood->info.health = mobjinfo[MT_BLOOD].spawnhealth;
+        blood->info.flags = mobjinfo[MT_BLOOD].flags;
+        blood->info.height = mobjinfo[MT_BLOOD].height;
+        blood->info.state = mobjinfo[MT_BLOOD].spawnstate;
+        blood->info.xvel = (prand() - prand()) / 16.0 * 35.0;
+        blood->info.yvel = (prand() - prand()) / 16.0 * 35.0;
+        blood->info.zvel = 0;
+
+        level_placemobj(blood);
+        level_addmobjthinker(blood);
+    }
+}
+
+void level_mobjcrushsector(sector_t* sector)
+{
+    int bx, by;
+
+    for(bx=sector->bminx; bx<=sector->bmaxx; bx++)
+        for(by=sector->bminy; by<=sector->bmaxy; by++)
+            level_mobjcrushblock(bx, by);
+
+}
+
 typedef struct
 {
     thinker_t thinker;
@@ -1079,6 +1143,14 @@ bool level_trigger(object_t* user, int sectag, int special, linedef_t* triggerli
         case 97:
             special_teleport(user, sec, special, frombehind);
             break;
+        case 6:
+        case 25:
+        case 57:
+        case 73:
+        case 74:
+        case 77:
+        case 141:
+            special_applycrushspecial(user, sec, special);
         default:
             break;
         }
@@ -1090,21 +1162,25 @@ bool level_trigger(object_t* user, int sectag, int special, linedef_t* triggerli
     case 3:
     case 4:
     case 5:
+    case 6:
     case 8:
     case 16:
     case 19:
     case 22:
+    case 25:
     case 30:
     case 36:
     case 37:
     case 38:
     case 39:
     case 56:
+    case 57:
     case 58:
     case 59:
     case 108:
     case 109:
     case 110:
+    case 141:
         return true;
     default:
         return false;

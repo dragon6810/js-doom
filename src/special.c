@@ -53,6 +53,20 @@ typedef struct
     sector_t* sector;
 } floorthink_t;
 
+typedef struct
+{
+    thinker_t thinker;
+    float speed, crushspeed;
+    float top;
+    float bottom;
+    int direction;
+    int olddir;
+    bool docrush;
+    float lastsndtime;
+    float lastcrushtime;
+    sector_t* sector;
+} ceilthink_t;
+
 #define BUTTONTIME 1.0
 
 typedef struct
@@ -195,6 +209,13 @@ bool platthink(platthink_t* thinker, float ft, float progtime)
         return false;
     case 1:
         thinker->sector->floorheight += thinker->speed * ft;
+        if(level_mobjstuckinsector(thinker->sector))
+        {
+            thinker->sector->floorheight -= thinker->speed * ft;
+            thinker->state = -1;
+            sectorsound(thinker->sector, sfx_pstart);
+            return false;
+        }
 
         if(thinker->sector->floorheight >= thinker->top)
         {
@@ -280,6 +301,60 @@ bool floorthink(floorthink_t* thinker, float ft, float progtime)
 }
 
 void floorthinkfree(floorthink_t* thinker)
+{
+    if(thinker->sector && thinker->sector->thinker == thinker)
+        thinker->sector->thinker = NULL;
+}
+
+bool ceilthink(ceilthink_t* thinker, float ft, float progtime)
+{
+    const float soundperiod = 8.0 / 35.0;
+    const float crushperiod = 4.0 / 35.0;
+    
+    float speed;
+
+    if(thinker->direction && progtime - thinker->lastsndtime >= soundperiod)
+    {
+        sectorsound(thinker->sector, sfx_stnmov);
+        thinker->lastsndtime = floorf(progtime / soundperiod) * soundperiod;
+    }
+
+    speed = thinker->speed;
+    if(level_mobjstuckinsector(thinker->sector))
+        speed = thinker->crushspeed;
+    
+    if(progtime - thinker->lastcrushtime >= crushperiod)
+    {
+        level_mobjcrushsector(thinker->sector);
+        thinker->lastcrushtime = floorf(progtime / crushperiod) * crushperiod;
+    }
+
+    switch(thinker->direction)
+    {
+    case 1:
+        thinker->sector->ceilheight += speed * ft;
+        if(thinker->sector->ceilheight >= thinker->top)
+        {
+            thinker->sector->ceilheight = thinker->top;
+            thinker->direction = -1;
+        }
+        break;
+    case -1:
+        thinker->sector->ceilheight -= speed * ft;
+        if(thinker->sector->ceilheight <= thinker->bottom)
+        {
+            thinker->sector->ceilheight = thinker->bottom;
+            thinker->direction = 1;
+        }
+        break;
+    default:
+        break;
+    }
+
+    return false;
+}
+
+void ceilthinkfree(ceilthink_t* thinker)
 {
     if(thinker->sector && thinker->sector->thinker == thinker)
         thinker->sector->thinker = NULL;
@@ -932,6 +1007,86 @@ bool special_applydonutspecial(object_t* user, sector_t* sec, int special)
     addthinker(think);
 
     return true;
+}
+
+bool special_applycrushspecial(object_t* user, sector_t* sec, int special)
+{
+    ceilthink_t *think;
+
+    switch(special)
+    {
+    case 25:
+    case 73:
+        if(sec->thinker)
+        {
+            if(sec->thinker->func != ceilthink || ((ceilthink_t*)sec->thinker)->direction)
+                return false;
+            think = sec->thinker;
+            think->direction = think->olddir;
+            think->olddir = 0;
+            think->speed = TICRATE;
+            think->crushspeed = TICRATE / 8.0;
+            return true;
+        }
+        else
+        {
+            think = calloc(1, sizeof(ceilthink_t));
+            sec->thinker = think;
+            think->thinker.func = (thinkfunc_t) ceilthink;
+            think->thinker.freefunc = (thinkfreefunc_t) ceilthinkfree;
+            think->speed = TICRATE;
+            think->crushspeed = TICRATE / 8.0;
+            think->bottom = sec->floorheight + 8;
+            think->top = sec->ceilheight;
+            think->direction = think->olddir = -1;
+            think->docrush = true;
+            think->lastsndtime = think->lastcrushtime = 0;
+            think->sector = sec;
+            addthinker(think);
+            return true;
+        }
+    case 6:
+    case 77:
+         if(sec->thinker)
+        {
+            if(sec->thinker->func != ceilthink || ((ceilthink_t*)sec->thinker)->direction)
+                return false;
+            think = sec->thinker;
+            think->direction = think->olddir;
+            think->olddir = 0;
+            think->speed = 2.0 * TICRATE;
+            think->crushspeed = 2.0 * TICRATE;
+            return true;
+        }
+        else
+        {
+            think = calloc(1, sizeof(ceilthink_t));
+            sec->thinker = think;
+            think->thinker.func = (thinkfunc_t) ceilthink;
+            think->thinker.freefunc = (thinkfreefunc_t) ceilthinkfree;
+            think->speed = 2.0 * TICRATE;
+            think->crushspeed = 2.0 * TICRATE;
+            think->bottom = sec->floorheight + 8;
+            think->top = sec->ceilheight;
+            think->direction = think->olddir = -1;
+            think->docrush = true;
+            think->lastsndtime = think->lastcrushtime = 0;
+            think->sector = sec;
+            addthinker(think);
+            return true;
+        }
+    case 57:
+    case 74:
+        if(!sec->thinker)
+            return true;
+        if(sec->thinker->func != ceilthink || !((ceilthink_t*)sec->thinker)->direction)
+            return false;
+        ((ceilthink_t*)sec->thinker)->olddir = ((ceilthink_t*)sec->thinker)->direction;
+        ((ceilthink_t*)sec->thinker)->direction = 0;
+        return true;
+    default:
+        return false;
+    }
 }
 
 static void linesound(linedef_t* line, sound_e sfxid)

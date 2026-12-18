@@ -470,6 +470,7 @@ float player_calcheadbob(object_t* playobj, float time)
 float player_getviewheight(object_t* playobj, float time, float frametime)
 {
     float bob;
+    float h;
 
     if(playobj->info.health)
     {
@@ -498,7 +499,12 @@ float player_getviewheight(object_t* playobj, float time, float frametime)
         bob = 0;
     }
 
-    return bob + pviewheight + playobj->info.z;
+    h = bob + pviewheight + playobj->info.z;
+    level_mobjheights(playobj);
+    if(h > mobjceilheight - 4)
+        h = mobjceilheight - 4;
+        
+    return h;
 }
 
 object_t *usemobj;

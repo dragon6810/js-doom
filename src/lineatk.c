@@ -134,7 +134,6 @@ static void spawnhitfx(mobjtype_t type, statenum_t state, float t, float backoff
         return;
     mobj = &mobjs[edict];
 
-    // back off so it doesn't spawn inside the wall or thing
     frac = t - backoff / aimdst;
 
     memset(mobj, 0, sizeof(object_t));
