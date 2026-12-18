@@ -266,6 +266,10 @@ bool stbar_think(stthink_t* thinker, float ft, float progt)
     
     stbar_justreset = false;
 
+    if(!palindex && player.info.radsuittime > 0 
+    && (player.info.radsuittime * 35.0 > 128 || (int) (player.info.radsuittime * 35.0) & 8))
+        palindex = 13;
+
     screen_setpal(palettes[palindex]);
 
     thinker->lasthealth = player.mobj->info.health;

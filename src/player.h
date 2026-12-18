@@ -33,6 +33,7 @@ typedef struct
     wpnst_t weapon;
     float shadowtime; // 0 if shadow is off, otherwise countdown in seconds
     float berserktime; // <0 = no berserk, zero and up is # of seconds with berserk
+    float radsuittime; // 0 if radsuit is off, otherwise countdown in seconds
 } playerinfo_t;
 
 typedef struct

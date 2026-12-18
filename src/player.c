@@ -41,6 +41,7 @@ void player_init(void)
     defaultplayerinfo.ammo[AMMO_CELL] = 0;
     defaultplayerinfo.shadowtime = 0;
     defaultplayerinfo.berserktime = -1;
+    defaultplayerinfo.radsuittime = 0;
 }
 
 bool player_think(playerthink_t* thinker, float frametime, float progtime)
@@ -53,12 +54,17 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
     object_t *attacker;
 
     if(!thinker->player->dumb)
+    {
         thinker->player->info.shadowtime -= frametime;
+        thinker->player->info.radsuittime -= frametime;
+    }
     if(thinker->player->info.shadowtime < 0)
     {
         thinker->player->info.shadowtime = 0;
         thinker->player->mobj->info.flags &= ~MF_SHADOW;
     }
+    if(thinker->player->info.radsuittime < 0)
+        thinker->player->info.radsuittime = 0;
 
     if(!thinker->player->dumb && thinker->player->info.berserktime >= 0)
         thinker->player->info.berserktime += frametime;
@@ -99,6 +105,7 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
             case 7:
                 nukagedamage = 5;
                 break;
+            case 11:
             case 16:
                 nukagedamage = 20;
                 break;
@@ -117,7 +124,8 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
 
             if(nukagedamage && progtime - thinker->lastdamage >= damageperiod)
             {
-                level_damagemobj(thinker->player->mobj, nukagedamage, NULL, NULL);
+                if(thinker->player->info.radsuittime <= 0)
+                    level_damagemobj(thinker->player->mobj, nukagedamage, NULL, NULL);
                 thinker->lastdamage = floorf(progtime / damageperiod) * damageperiod;
             }
         }
@@ -200,16 +208,16 @@ static bool player_pickupwpn(weapon_e type)
         switch(wpndefs[type].ammo)
         {
         case AMMO_BUL:
-            curplayer->info.ammo[AMMO_BUL] = MIN(curplayer->info.ammo[AMMO_BUL] + 20, player_maxammo(curplayer, AMMO_BUL));
+            curplayer->info.ammo[AMMO_BUL] = MIN(curplayer->info.ammo[AMMO_BUL] + 50, player_maxammo(curplayer, AMMO_BUL));
             break;
         case AMMO_SHEL:
-            curplayer->info.ammo[AMMO_SHEL] = MIN(curplayer->info.ammo[AMMO_SHEL] + 8, player_maxammo(curplayer, AMMO_SHEL));
+            curplayer->info.ammo[AMMO_SHEL] = MIN(curplayer->info.ammo[AMMO_SHEL] + 20, player_maxammo(curplayer, AMMO_SHEL));
             break;
         case AMMO_ROCK:
-            curplayer->info.ammo[AMMO_ROCK] = MIN(curplayer->info.ammo[AMMO_ROCK] + 2, player_maxammo(curplayer, AMMO_ROCK));
+            curplayer->info.ammo[AMMO_ROCK] = MIN(curplayer->info.ammo[AMMO_ROCK] + 5, player_maxammo(curplayer, AMMO_ROCK));
             break;
         case AMMO_CELL:
-            curplayer->info.ammo[AMMO_CELL] = MIN(curplayer->info.ammo[AMMO_CELL] + 60, player_maxammo(curplayer, AMMO_CELL));
+            curplayer->info.ammo[AMMO_CELL] = MIN(curplayer->info.ammo[AMMO_CELL] + 100, player_maxammo(curplayer, AMMO_CELL));
             break;
         default:
             break;
@@ -383,6 +391,32 @@ void player_pickupcol(object_t* obj)
         if(!player_pickupwpn(WEAPON_PLASMA))
             return;
         sound = sfx_wpnup;
+        break;
+    case SPR_BPAK:
+        if(curplayer->info.flags & PFLAG_BACKPACK
+        && curplayer->info.ammo[AMMO_BUL] >= player_maxammo(curplayer, AMMO_BUL)
+        && curplayer->info.ammo[AMMO_SHEL] >= player_maxammo(curplayer, AMMO_SHEL)
+        && curplayer->info.ammo[AMMO_ROCK] >= player_maxammo(curplayer, AMMO_ROCK)
+        && curplayer->info.ammo[AMMO_CELL] >= player_maxammo(curplayer, AMMO_CELL))
+            return;
+
+        curplayer->info.flags |= PFLAG_BACKPACK;
+        curplayer->info.ammo[AMMO_BUL] += 10;
+        if(curplayer->info.ammo[AMMO_BUL] > player_maxammo(curplayer, AMMO_BUL))
+            curplayer->info.ammo[AMMO_BUL] = player_maxammo(curplayer, AMMO_BUL);
+        curplayer->info.ammo[AMMO_SHEL] += 4;
+        if(curplayer->info.ammo[AMMO_SHEL] > player_maxammo(curplayer, AMMO_SHEL))
+            curplayer->info.ammo[AMMO_SHEL] = player_maxammo(curplayer, AMMO_SHEL);
+        curplayer->info.ammo[AMMO_ROCK] += 1;
+        if(curplayer->info.ammo[AMMO_ROCK] > player_maxammo(curplayer, AMMO_ROCK))
+            curplayer->info.ammo[AMMO_ROCK] = player_maxammo(curplayer, AMMO_ROCK);
+        curplayer->info.ammo[AMMO_CELL] += 20;
+        if(curplayer->info.ammo[AMMO_CELL] > player_maxammo(curplayer, AMMO_CELL))
+            curplayer->info.ammo[AMMO_CELL] = player_maxammo(curplayer, AMMO_CELL);
+        break;
+    case SPR_SUIT:
+        curplayer->info.radsuittime = 60;
+        break;
     default:
         return;
     }
@@ -503,7 +537,7 @@ float player_getviewheight(object_t* playobj, float time, float frametime)
     level_mobjheights(playobj);
     if(h > mobjceilheight - 4)
         h = mobjceilheight - 4;
-        
+
     return h;
 }
 

@@ -441,6 +441,11 @@ static void* recvplayerdeltas(void* buf, void* curpos, int len)
         info.berserktime = net_readfloat(buf, curpos, len);
         curpos += 4;
     }
+    if(fields & PFIELD_RADSUITTIME)
+    {
+        info.radsuittime = net_readfloat(buf, curpos, len);
+        curpos += 4;
+    }
 
     if(netpacketfull)
         return NULL;
