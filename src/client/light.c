@@ -154,6 +154,16 @@ void light_sector(sector_t* sec)
         break;
     }
 
+    switch(sec->special)
+    {
+    case 4:
+        sec->special = 16;
+        break;
+    default:
+        sec->special = 0;
+        break;
+    }
+
     addthinker(thinker);
 }
 

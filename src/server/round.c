@@ -124,6 +124,7 @@ void server_filldummygs(void)
         dummystate.sectorinfos[i].floorheight = sectors[i].floorheight;
         dummystate.sectorinfos[i].floortex = sectors[i].floortex ? sectors[i].floortex - lumps - flatstart : 0;
         dummystate.sectorinfos[i].special = sectors[i].special;
+        dummystate.sectorinfos[i].light = sectors[i].light;
     }
 
     for(i=0; i<nsidedefs; i++)

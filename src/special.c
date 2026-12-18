@@ -56,6 +56,7 @@ typedef struct
 typedef struct
 {
     thinker_t thinker;
+    float curspeed;
     float speed, crushspeed;
     float top;
     float bottom;
@@ -310,8 +311,6 @@ bool crushthink(crushthink_t* thinker, float ft, float progtime)
 {
     const float soundperiod = 8.0 / 35.0;
     const float crushperiod = 4.0 / 35.0;
-    
-    float speed;
 
     if(thinker->direction && progtime - thinker->lastsndtime >= soundperiod)
     {
@@ -319,9 +318,8 @@ bool crushthink(crushthink_t* thinker, float ft, float progtime)
         thinker->lastsndtime = floorf(progtime / soundperiod) * soundperiod;
     }
 
-    speed = thinker->speed;
-    if(level_mobjstuckinsector(thinker->sector))
-        speed = thinker->crushspeed;
+    if(level_mobjstuckinsector(thinker->sector) && thinker->direction == -1)
+        thinker->curspeed = thinker->crushspeed;
     
     if(progtime - thinker->lastcrushtime >= crushperiod)
     {
@@ -332,7 +330,7 @@ bool crushthink(crushthink_t* thinker, float ft, float progtime)
     switch(thinker->direction)
     {
     case 1:
-        thinker->sector->ceilheight += speed * ft;
+        thinker->sector->ceilheight += thinker->curspeed * ft;
         if(thinker->sector->ceilheight >= thinker->top)
         {
             thinker->sector->ceilheight = thinker->top;
@@ -340,11 +338,12 @@ bool crushthink(crushthink_t* thinker, float ft, float progtime)
         }
         break;
     case -1:
-        thinker->sector->ceilheight -= speed * ft;
+        thinker->sector->ceilheight -= thinker->curspeed * ft;
         if(thinker->sector->ceilheight <= thinker->bottom)
         {
             thinker->sector->ceilheight = thinker->bottom;
             thinker->direction = 1;
+            thinker->curspeed = thinker->speed;
         }
         break;
     default:
@@ -1024,7 +1023,7 @@ bool special_applycrushspecial(object_t* user, sector_t* sec, int special)
             think = sec->thinker;
             think->direction = think->olddir;
             think->olddir = 0;
-            think->speed = TICRATE;
+            think->speed = think->curspeed = TICRATE;
             think->crushspeed = TICRATE / 8.0;
             return true;
         }
@@ -1034,7 +1033,7 @@ bool special_applycrushspecial(object_t* user, sector_t* sec, int special)
             sec->thinker = think;
             think->thinker.func = (thinkfunc_t) crushthink;
             think->thinker.freefunc = (thinkfreefunc_t) crushthinkfree;
-            think->speed = TICRATE;
+            think->speed = think->curspeed = TICRATE;
             think->crushspeed = TICRATE / 8.0;
             think->bottom = sec->floorheight + 8;
             think->top = sec->ceilheight;
@@ -1054,7 +1053,7 @@ bool special_applycrushspecial(object_t* user, sector_t* sec, int special)
             think = sec->thinker;
             think->direction = think->olddir;
             think->olddir = 0;
-            think->speed = 2.0 * TICRATE;
+            think->speed = think->curspeed = 2.0 * TICRATE;
             think->crushspeed = 2.0 * TICRATE;
             return true;
         }
@@ -1064,7 +1063,7 @@ bool special_applycrushspecial(object_t* user, sector_t* sec, int special)
             sec->thinker = think;
             think->thinker.func = (thinkfunc_t) crushthink;
             think->thinker.freefunc = (thinkfreefunc_t) crushthinkfree;
-            think->speed = 2.0 * TICRATE;
+            think->speed = think->curspeed = 2.0 * TICRATE;
             think->crushspeed = 2.0 * TICRATE;
             think->bottom = sec->floorheight + 8;
             think->top = sec->ceilheight;
@@ -1087,6 +1086,79 @@ bool special_applycrushspecial(object_t* user, sector_t* sec, int special)
     default:
         return false;
     }
+}
+
+static int special_brightestneighbor(sector_t* sec)
+{
+    int i;
+
+    int brightest;
+
+    brightest = -1;
+
+    for(i=0; i<sec->nlines; i++)
+    {
+        if(sec->lines[i]->front && sec->lines[i]->front->sector && sec->lines[i]->front->sector != sec)
+            brightest = MAX(brightest, sec->lines[i]->front->sector->light);
+        if(sec->lines[i]->back && sec->lines[i]->back->sector && sec->lines[i]->back->sector != sec)
+            brightest = MAX(brightest, sec->lines[i]->back->sector->light);
+    }
+
+    return brightest;
+}
+
+static int special_darkestneighbor(sector_t* sec)
+{
+    int i;
+
+    int darkest;
+
+    darkest = 999;
+
+    for(i=0; i<sec->nlines; i++)
+    {
+        if(sec->lines[i]->front && sec->lines[i]->front->sector && sec->lines[i]->front->sector != sec)
+            darkest = MIN(darkest, sec->lines[i]->front->sector->light);
+        if(sec->lines[i]->back && sec->lines[i]->back->sector && sec->lines[i]->back->sector != sec)
+            darkest = MIN(darkest, sec->lines[i]->back->sector->light);
+    }
+
+    if(darkest == 999)
+        return -1;
+    return darkest;
+}
+
+bool special_applylightspecial(object_t* user, sector_t* sec, int special)
+{
+    int newlight;
+
+    newlight = -1;
+    switch(special)
+    {
+    case 13:
+    case 81:
+        newlight = 255;
+        break;
+    case 12:
+        newlight = special_brightestneighbor(sec);
+        break;
+    case 35:
+    case 79:
+        newlight = 0;
+        break;
+    case 104:
+        newlight = special_darkestneighbor(sec);
+        break;
+    default:
+        return false;
+    }
+
+    if(newlight < 0)
+        return false;
+    
+    sec->light = newlight;
+
+    return true;
 }
 
 static void linesound(linedef_t* line, sound_e sfxid)

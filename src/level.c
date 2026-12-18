@@ -1151,6 +1151,16 @@ bool level_trigger(object_t* user, int sectag, int special, linedef_t* triggerli
         case 77:
         case 141:
             special_applycrushspecial(user, sec, special);
+            break;
+        case 35:
+        case 104:
+        case 12:
+        case 13:
+        case 79:
+        case 80:
+        case 81:
+            special_applylightspecial(user, sec, special);
+            break;
         default:
             break;
         }
@@ -1266,7 +1276,7 @@ void level_loadthings(lumpinfo_t* header)
             continue;
         }
 
-        if(mobjinfo[type].flags & MF_NOTDMATCH || mobjinfo[type].flags & MF_COUNTKILL)
+        if(mobjinfo[type].flags & MF_NOTDMATCH || mobjinfo[type].flags & MF_COUNTKILL || type == MT_SKULL)
             continue;
 
         if(mobjmax >= MAX_MOBJ-1)

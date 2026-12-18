@@ -240,6 +240,16 @@ static void* recvsectordeltas(void* buf, void* curpos, int len)
             curpos += 1;
             if(info) info->special = t;
         }
+        if(fields & SFIELD_LIGHT)
+        {
+            uint8_t t = net_readu8(buf, curpos, len);
+            curpos += 1;
+            if(info)
+            {
+                info->light = t;
+                sectors[sectornum].light = t;
+            }
+        }
     }
 
     if(netpacketfull)
@@ -577,10 +587,12 @@ static void* recvclev(void* buf, void* curpos, int len)
         oldgs.sectorinfos[i].ceilheight = sectors[i].ceilheight;
         oldgs.sectorinfos[i].floortex = sectors[i].floortex ? sectors[i].floortex - lumps - flatstart : 0;
         oldgs.sectorinfos[i].special = sectors[i].special;
+        oldgs.sectorinfos[i].light = sectors[i].light;
         newgs.sectorinfos[i].floorheight = sectors[i].floorheight;
         newgs.sectorinfos[i].ceilheight = sectors[i].ceilheight;
         newgs.sectorinfos[i].floortex = sectors[i].floortex ? sectors[i].floortex - lumps - flatstart : 0;
         newgs.sectorinfos[i].special = sectors[i].special;
+        newgs.sectorinfos[i].light = sectors[i].light;
     }
     for(i=0; i<nsidedefs; i++)
     {

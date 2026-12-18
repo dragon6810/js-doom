@@ -24,10 +24,11 @@
 #define FIELD_FLAGS 0x1000 // int32_t
 #define FIELD_HEIGHT 0x2000 // int16_t
 
-#define SFIELD_FLOOR 0x01    // float
-#define SFIELD_CEIL  0x02    // float
+#define SFIELD_FLOOR 0x01 // float
+#define SFIELD_CEIL  0x02 // float
 #define SFIELD_FLOORTEX 0x04 // int16_t
-#define SFIELD_SPECIAL 0x08  // uint8_t
+#define SFIELD_SPECIAL 0x08 // uint8_t
+#define SFIELD_LIGHT 0x10 // uint8_t
 
 #define LFIELD_UPPER 0x01 // int16_t
 #define LFIELD_MID   0x02 // int16_t
@@ -61,6 +62,7 @@ typedef struct
     float ceilheight;
     int16_t floortex; // flat index from F_START, 0 for none
     uint8_t special;
+    uint8_t light;
 } sectorinfo_t;
 
 typedef struct
