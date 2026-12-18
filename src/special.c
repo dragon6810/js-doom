@@ -65,7 +65,7 @@ typedef struct
     float lastsndtime;
     float lastcrushtime;
     sector_t* sector;
-} ceilthink_t;
+} crushthink_t;
 
 #define BUTTONTIME 1.0
 
@@ -306,7 +306,7 @@ void floorthinkfree(floorthink_t* thinker)
         thinker->sector->thinker = NULL;
 }
 
-bool ceilthink(ceilthink_t* thinker, float ft, float progtime)
+bool crushthink(crushthink_t* thinker, float ft, float progtime)
 {
     const float soundperiod = 8.0 / 35.0;
     const float crushperiod = 4.0 / 35.0;
@@ -354,7 +354,7 @@ bool ceilthink(ceilthink_t* thinker, float ft, float progtime)
     return false;
 }
 
-void ceilthinkfree(ceilthink_t* thinker)
+void crushthinkfree(crushthink_t* thinker)
 {
     if(thinker->sector && thinker->sector->thinker == thinker)
         thinker->sector->thinker = NULL;
@@ -1011,7 +1011,7 @@ bool special_applydonutspecial(object_t* user, sector_t* sec, int special)
 
 bool special_applycrushspecial(object_t* user, sector_t* sec, int special)
 {
-    ceilthink_t *think;
+    crushthink_t *think;
 
     switch(special)
     {
@@ -1019,7 +1019,7 @@ bool special_applycrushspecial(object_t* user, sector_t* sec, int special)
     case 73:
         if(sec->thinker)
         {
-            if(sec->thinker->func != ceilthink || ((ceilthink_t*)sec->thinker)->direction)
+            if(sec->thinker->func != crushthink || ((crushthink_t*)sec->thinker)->direction)
                 return false;
             think = sec->thinker;
             think->direction = think->olddir;
@@ -1030,10 +1030,10 @@ bool special_applycrushspecial(object_t* user, sector_t* sec, int special)
         }
         else
         {
-            think = calloc(1, sizeof(ceilthink_t));
+            think = calloc(1, sizeof(crushthink_t));
             sec->thinker = think;
-            think->thinker.func = (thinkfunc_t) ceilthink;
-            think->thinker.freefunc = (thinkfreefunc_t) ceilthinkfree;
+            think->thinker.func = (thinkfunc_t) crushthink;
+            think->thinker.freefunc = (thinkfreefunc_t) crushthinkfree;
             think->speed = TICRATE;
             think->crushspeed = TICRATE / 8.0;
             think->bottom = sec->floorheight + 8;
@@ -1049,7 +1049,7 @@ bool special_applycrushspecial(object_t* user, sector_t* sec, int special)
     case 77:
          if(sec->thinker)
         {
-            if(sec->thinker->func != ceilthink || ((ceilthink_t*)sec->thinker)->direction)
+            if(sec->thinker->func != crushthink || ((crushthink_t*)sec->thinker)->direction)
                 return false;
             think = sec->thinker;
             think->direction = think->olddir;
@@ -1060,10 +1060,10 @@ bool special_applycrushspecial(object_t* user, sector_t* sec, int special)
         }
         else
         {
-            think = calloc(1, sizeof(ceilthink_t));
+            think = calloc(1, sizeof(crushthink_t));
             sec->thinker = think;
-            think->thinker.func = (thinkfunc_t) ceilthink;
-            think->thinker.freefunc = (thinkfreefunc_t) ceilthinkfree;
+            think->thinker.func = (thinkfunc_t) crushthink;
+            think->thinker.freefunc = (thinkfreefunc_t) crushthinkfree;
             think->speed = 2.0 * TICRATE;
             think->crushspeed = 2.0 * TICRATE;
             think->bottom = sec->floorheight + 8;
@@ -1079,10 +1079,10 @@ bool special_applycrushspecial(object_t* user, sector_t* sec, int special)
     case 74:
         if(!sec->thinker)
             return true;
-        if(sec->thinker->func != ceilthink || !((ceilthink_t*)sec->thinker)->direction)
+        if(sec->thinker->func != crushthink || !((crushthink_t*)sec->thinker)->direction)
             return false;
-        ((ceilthink_t*)sec->thinker)->olddir = ((ceilthink_t*)sec->thinker)->direction;
-        ((ceilthink_t*)sec->thinker)->direction = 0;
+        ((crushthink_t*)sec->thinker)->olddir = ((crushthink_t*)sec->thinker)->direction;
+        ((crushthink_t*)sec->thinker)->direction = 0;
         return true;
     default:
         return false;
