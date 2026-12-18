@@ -222,6 +222,8 @@ static int playfields(const playerinfo_t* compare, const playerinfo_t* info)
         fields |= PFIELD_BERSERKTIME;
     if(compare->radsuittime != info->radsuittime)
         fields |= PFIELD_RADSUITTIME;
+    if(compare->invulntime != info->invulntime)
+        fields |= PFIELD_INVULNTIME;
 
     return fields;
 }
@@ -446,6 +448,8 @@ static void addplaydeltas(client_t* cl, netbuf_t* buf)
         netbuf_writefloat(buf, info->berserktime);
     if(fields & PFIELD_RADSUITTIME)
         netbuf_writefloat(buf, info->radsuittime);
+    if(fields & PFIELD_INVULNTIME)
+        netbuf_writefloat(buf, info->invulntime);
 }
 
 static void buildunreliable(client_t* cl, netbuf_t* buf)

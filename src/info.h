@@ -34,6 +34,7 @@
 #define	MF_COUNTITEM	0x800000  // count towards intermission item total
 #define	MF_SKULLFLY	0x1000000 // skull in flight
 #define	MF_NOTDMATCH	0x2000000 // don't spawn in death match (key cards)
+#define	MF_GLOW	0x4000000 // glow (invulnerability)
 #define	MF_TRANSLATION	0xc000000 // if 0x4 0x8 or 0xc, use a translation
 #define	MF_TRANSSHIFT	26      // table for player colormaps
 typedef enum {

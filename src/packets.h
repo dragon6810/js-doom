@@ -49,6 +49,7 @@
 #define PFIELD_SHADOWTIME 0x1000 // float
 #define PFIELD_BERSERKTIME 0x2000 // float
 #define PFIELD_RADSUITTIME 0x4000 // float
+#define PFIELD_INVULNTIME 0x8000 // float
 
 #define BFIELD_EDICT 0x01 // int16_t
 #define BFIELD_FRAGS 0x02 // uint16_t

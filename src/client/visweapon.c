@@ -48,6 +48,7 @@ void visweapon_draw(float progtime)
 {
     int sectorlight, level;
     statenum_t drawstate;
+    uint8_t *map;
     lumpinfo_t *lump;
     float bob, xoffs, yoffs;
     angle_t angle;
@@ -63,6 +64,11 @@ void visweapon_draw(float progtime)
         sectorlight = CLAMP(sectorlight, 0, LIGHTLEVELS - 1);
     }
 
+    if(forcecolormap >= 0)
+        map = &colormap->maps[forcecolormap];
+    else
+        map = scalemap[sectorlight][SCALEBANDS-1];
+
     xoffs = bob * ANGCOS(angle);
     yoffs = 16 + bob * ANGSIN(angle & (ANG180 - 1));
     if(player.info.weapon.state == wpndefs[player.info.weapon.cur].upst)
@@ -76,13 +82,17 @@ void visweapon_draw(float progtime)
     drawstate = readyanim != S_NULL ? readyanim : player.info.weapon.state;
     lump = &lumps[sprites[states[drawstate].sprite].frames[states[drawstate].frame&0x7FFF].rotlumps[0]];
     wad_cache(lump);
-    draw_scaledpic(lump->cache, NULL, scalemap[sectorlight][SCALEBANDS-1], FLOATTOFIXED(xoffs), FLOATTOFIXED(yoffs));
+    draw_scaledpic(lump->cache, NULL, map, FLOATTOFIXED(xoffs), FLOATTOFIXED(yoffs));
 
     if(flashstate != S_NULL)
     {
+        if(forcecolormap >= 0)
+            map = &colormap->maps[forcecolormap];
+        else
+            map = colormap->maps[0];
         lump = &lumps[sprites[states[flashstate].sprite].frames[states[flashstate].frame&0x7FFF].rotlumps[0]];
         wad_cache(lump);
-        draw_scaledpic(lump->cache, NULL, colormap->maps[0], FLOATTOFIXED(xoffs), FLOATTOFIXED(yoffs));
+        draw_scaledpic(lump->cache, NULL, map, FLOATTOFIXED(xoffs), FLOATTOFIXED(yoffs));
     }
 
     dofuzz = false;

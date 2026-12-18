@@ -980,6 +980,8 @@ void level_damagemobj(object_t* obj, int dmg, object_t* inflictor, object_t* src
 
     if(obj->info.health <= 0)
         return;
+    if(obj->player && obj->player->info.invulntime > 0)
+        return;
 
     if(inflictor)
         obj->info.attacker = inflictor - mobjs;

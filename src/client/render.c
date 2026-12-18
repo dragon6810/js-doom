@@ -38,6 +38,8 @@ int muzzlelight = 0;
 
 static float curprogtime = 0;
 
+int forcecolormap = -1;
+
 typedef struct
 {
     int16_t x1, x2;
@@ -46,6 +48,7 @@ typedef struct
 typedef struct visthing_s
 {
     uint8_t *colormap;
+    bool forcemap; // force it on label
     bool mirror;
     pic_t *patch;
     fixed_t scale;
@@ -356,6 +359,7 @@ void render_drawthing(visthing_t* thing)
     pic_t *glyph;
     post_t *post;
     char *c, curc;
+    uint8_t *map;
 
     thingw = w = fixedmul((fixed_t) thing->patch->w << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
     h = fixedmul((fixed_t) thing->patch->h << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
@@ -435,6 +439,12 @@ void render_drawthing(visthing_t* thing)
             s = 0;
         }
 
+        map = colormap->maps[0];
+        if(thing->forcemap)
+            map = thing->colormap;
+        if(forcecolormap > 0)
+            map = colormap->maps[forcecolormap];
+
         for(; x<x1+w&&x<screenwidth; x++, s+=sstep)
         {
             y1 = MAX(thing->y - h, visthingtop[x]);
@@ -465,7 +475,7 @@ void render_drawthing(visthing_t* thing)
                 if((s >> FIXEDSHIFT) >= coloffs && (s >> FIXEDSHIFT) - coloffs < gw)
                 {
                     post = (post_t*)((uint8_t*)glyph + glyph->postoffs[(s >> FIXEDSHIFT) - coloffs]);
-                    draw_postcolumn(post, colormap->maps[0], x, y1, y2, texmid, iscale, thing->scale);
+                    draw_postcolumn(post, map, x, y1, y2, texmid, iscale, thing->scale);
                     break;
                 }
                 coloffs += gw;
@@ -571,7 +581,10 @@ void render_drawspan(visplane_t* plane, int y, int x1, int x2)
 
     lightindex = dist / 16.0;
     lightindex = CLAMP(lightindex, 0, ZBANDS - 1);
-    map = zmap[plane->baselight][lightindex];
+    if(forcecolormap >= 0)
+        map = &colormap->maps[forcecolormap];
+    else
+        map = zmap[plane->baselight][lightindex];
 
     a1 = viewangle + xtoangle[x1];
     adjust = 1.0 / ANGCOS(a1 - viewangle);
@@ -625,7 +638,7 @@ void render_drawskyplane(visplane_t* plane)
         s = (float) a / (float) ANG90 * (float) SKYW;
 
         col = tex_getcolumn(levelskytex, s);
-        draw_texcolumn(col, colormap->maps[0], x, top, bottom, 100 << FIXEDSHIFT, FLOATTOFIXED(tstep), FLOATTOFIXED(1.0 / tstep));
+        draw_texcolumn(col, forcecolormap > 0 ? colormap->maps[forcecolormap] : colormap->maps[0], x, top, bottom, 100 << FIXEDSHIFT, FLOATTOFIXED(tstep), FLOATTOFIXED(1.0 / tstep));
     }
 }
 
@@ -1022,7 +1035,10 @@ void render_segrange(int x1, int x2, seg_t* seg)
         s = sbase + FIXEDTOFLOAT(dist) * (ANGTAN(unclippeda1 - normal) - ANGTAN(a + viewangle - normal));
         
         lightindex = CLAMP(FIXEDTOFLOAT(scale) * 16 * 320.0 / screenwidth, 0, SCALEBANDS - 1);
-        map = scalemap[baselight][lightindex];
+        if(forcecolormap >= 0)
+            map = &colormap->maps[forcecolormap];
+        else
+            map = scalemap[baselight][lightindex];
 
         if(ceilplane)
         {
@@ -1390,14 +1406,25 @@ bool render_visthinginfo(object_t* mobj, visthing_t* visthing)
     if(abs(xpos)>fixedmul(dist, FLOATTOFIXED(HPLANE)))
 	    return true;
 
-    if(states[mobj->info.state].frame & 0x8000)
-    {
-        visthing->colormap = colormap->maps[0];
-    }
+    if(forcecolormap >= 0)
+        visthing->colormap = &colormap->maps[forcecolormap];
     else
     {
-        lightindex = CLAMP(FIXEDTOFLOAT(visthing->scale * 16) * 320.0 / screenwidth, 0, SCALEBANDS - 1);
-        visthing->colormap = scalemap[CLAMP((mobj->ssector->sector->light >> LIGHTSHIFT) + muzzlelight, 0, LIGHTLEVELS - 1)][lightindex];
+        visthing->forcemap = false;
+        if(mobj->info.flags & MF_GLOW)
+        {
+            visthing->colormap = colormap->maps[32];
+            visthing->forcemap = true;
+        }
+        else if(states[mobj->info.state].frame & 0x8000)
+        {
+            visthing->colormap = colormap->maps[0];
+        }
+        else
+        {
+            lightindex = CLAMP(FIXEDTOFLOAT(visthing->scale * 16) * 320.0 / screenwidth, 0, SCALEBANDS - 1);
+            visthing->colormap = scalemap[CLAMP((mobj->ssector->sector->light >> LIGHTSHIFT) + muzzlelight, 0, LIGHTLEVELS - 1)][lightindex];
+        }
     }
 
     sprite = &sprites[states[mobj->info.state].sprite];
@@ -1546,6 +1573,11 @@ void render_setup(void)
 
 void render(float progtime)
 {
+    forcecolormap = -1;
+    if(player.info.invulntime > 0 
+    && (player.info.invulntime * 35.0 > 128 || (int) (player.info.invulntime * 35.0) & 8))
+        forcecolormap = 32;
+
     curprogtime = progtime;
     drawscreen = &screens[SCR_LVL];
     render_setup();

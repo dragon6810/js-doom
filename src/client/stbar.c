@@ -204,6 +204,8 @@ static void stbar_calcface(stthink_t* thinker, float ft, float progt)
     }
 
     curface = facestart + glanceface;
+    if(player.info.invulntime > 0)
+        curface = facestart + ST_GODFACE;
 }
 
 bool stbar_think(stthink_t* thinker, float ft, float progt)

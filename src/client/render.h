@@ -19,6 +19,7 @@ extern int rectheight;
 
 extern uint8_t *scalemap[LIGHTLEVELS][SCALEBANDS];
 extern int muzzlelight;
+extern int forcecolormap; // -1 for none
 
 void render_init(void);
 void render(float progtime);

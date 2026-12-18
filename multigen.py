@@ -424,6 +424,8 @@ def write_info_h(
 
             "#define	MF_SKULLFLY	0x1000000 // skull in flight\n"
             "#define	MF_NOTDMATCH	0x2000000 // don't spawn in death match (key cards)\n"
+            
+            "#define	MF_GLOW	0x4000000 // glow (invulnerability)\n"
 
             "#define	MF_TRANSLATION	0xc000000 // if 0x4 0x8 or 0xc, use a translation\n"
             "#define	MF_TRANSSHIFT	26      // table for player colormaps\n"

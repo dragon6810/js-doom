@@ -42,6 +42,7 @@ void player_init(void)
     defaultplayerinfo.shadowtime = 0;
     defaultplayerinfo.berserktime = -1;
     defaultplayerinfo.radsuittime = 0;
+    defaultplayerinfo.invulntime = 0;
 }
 
 bool player_think(playerthink_t* thinker, float frametime, float progtime)
@@ -57,6 +58,7 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
     {
         thinker->player->info.shadowtime -= frametime;
         thinker->player->info.radsuittime -= frametime;
+        thinker->player->info.invulntime -= frametime;
     }
     if(thinker->player->info.shadowtime < 0)
     {
@@ -65,6 +67,12 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
     }
     if(thinker->player->info.radsuittime < 0)
         thinker->player->info.radsuittime = 0;
+    if(thinker->player->info.invulntime < 0)
+    {
+        thinker->player->info.invulntime = 0;
+        thinker->player->mobj->info.flags &= ~MF_NOBLOOD;
+        thinker->player->mobj->info.flags &= ~MF_GLOW;
+    }
 
     if(!thinker->player->dumb && thinker->player->info.berserktime >= 0)
         thinker->player->info.berserktime += frametime;
@@ -416,6 +424,11 @@ void player_pickupcol(object_t* obj)
         break;
     case SPR_SUIT:
         curplayer->info.radsuittime = 60;
+        break;
+    case SPR_PINV:
+        curplayer->info.invulntime = 30;
+        curplayer->mobj->info.flags |= MF_NOBLOOD;
+        curplayer->mobj->info.flags |= MF_GLOW;
         break;
     default:
         return;
