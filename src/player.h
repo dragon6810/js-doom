@@ -75,5 +75,6 @@ int player_maxammo(player_t* player, ammo_e ammo);
 void player_use(player_t* player);
 // tells the player's client to face angle (server only, the client's version does nothing)
 void player_queuesetangle(player_t* player, angle_t angle);
+void player_damagedir(player_t* player, angle_t relative);
 
 #endif

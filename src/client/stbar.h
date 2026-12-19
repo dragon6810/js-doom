@@ -4,6 +4,8 @@
 #include <stdbool.h>
 
 extern bool stbar_justreset;
+extern int stbar_damagedir;
+extern bool stbar_gotdamage;
 
 // call on wad load or screen resize
 void stbar_init(void);

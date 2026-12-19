@@ -21,6 +21,8 @@ static statenum_t lastfiredstate = S_NULL;
 static statenum_t readyanim = S_NULL;
 static float readytime = 0;
 
+bool isrampage = false;
+
 void A_Light0(void)
 {
     muzzlelight = 0;
@@ -307,5 +309,5 @@ void A_FireBFG()
 
 void A_BFGSpray()
 {
-    
+
 }

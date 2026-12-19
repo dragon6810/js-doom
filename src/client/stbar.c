@@ -9,6 +9,7 @@
 #include "round.h"
 #include "screen.h"
 #include "wad.h"
+#include "weapon.h"
 
 // Number of status faces.
 #define ST_NUMPAINFACES		5
@@ -124,6 +125,8 @@ lumpinfo_t *facebg;
 lumpinfo_t *curface;
 
 bool stbar_justreset = false;
+int stbar_damagedir = 0;
+bool stbar_gotdamage = false;
 
 void stbar_init(void)
 {
@@ -184,28 +187,106 @@ typedef struct
     thinker_t thinker;
     int lasthealth;
     float dmgfade;
-    float lastglance;
+    int curface;
+    float facetime;
+    float firetime;
+    int priority;
+    int lastweapons;
+    
     object_t *lastmobj;
 } stthink_t;
 
 int glanceface = 0;
 
-static void stbar_calcface(stthink_t* thinker, float ft, float progt)
+static void stbar_calcface(stthink_t* thinker, float ft, float progt, bool justspawned)
 {
-    int offs;
+    int painoffs;
 
     if(!facestart)
-        curface = NULL;
-
-    if(progt - thinker->lastglance > 0.5)
     {
-        glanceface = mrand() % 3;
-        thinker->lastglance = progt;
+        curface = NULL;
+        return;
     }
 
-    curface = facestart + glanceface;
     if(player.info.invulntime > 0)
-        curface = facestart + ST_GODFACE;
+    {
+        if(thinker->priority <= 4)
+        {
+            thinker->curface = ST_GODFACE;
+            thinker->facetime = -1;
+            thinker->priority = 4;
+        }
+    }
+    else if(thinker->curface == ST_GODFACE)
+        thinker->priority = -1;
+    
+    if(thinker->firetime >= 2)
+    {
+        if(thinker->priority <= 5)
+        {
+            thinker->curface = ST_RAMPAGEOFFSET;
+            thinker->facetime = -1;
+            thinker->priority = 5;
+        }
+    }
+    else if(thinker->curface == ST_RAMPAGEOFFSET && thinker->facetime == -1)
+        thinker->priority = -1;
+
+    if(stbar_gotdamage && thinker->priority <= 7 && thinker->curface != ST_OUCHOFFSET)
+    {
+        thinker->priority = 7;
+        thinker->facetime = 1.0;
+        if(stbar_damagedir == 0)
+            thinker->curface = ST_RAMPAGEOFFSET;
+        else if(stbar_damagedir == -1)
+            thinker->curface = ST_TURNOFFSET + 0;
+        else if(stbar_damagedir == 1)
+            thinker->curface = ST_TURNOFFSET + 1;
+    }
+    stbar_gotdamage = false;
+
+    if(!justspawned && thinker->lasthealth - player.mobj->info.health > 20 && thinker->priority <= 7)
+    {
+        thinker->curface = ST_OUCHOFFSET;
+        thinker->facetime = 1.0;
+        thinker->priority = 7;
+    }
+
+    if(!justspawned && (player.info.weapons & ~thinker->lastweapons) && thinker->priority <= 8)
+    {
+        thinker->curface = ST_EVILGRINOFFSET;
+        thinker->facetime = 2.0;
+        thinker->priority = 8;
+    }
+
+    if(player.mobj->info.health <= 0)
+    {
+        thinker->curface = ST_DEADFACE;
+        thinker->facetime = -1;
+        thinker->priority = 9;
+    }
+    else if(thinker->curface == ST_DEADFACE)
+        thinker->priority = -1;
+
+    if(thinker->facetime != -1)
+    {
+        thinker->facetime -= ft;
+        if(thinker->facetime < 0)
+            thinker->facetime = 0;
+    }
+    
+    if(thinker->facetime == 0 || thinker->priority < 0)
+    {
+        thinker->curface = mrand() % 3;
+        thinker->facetime = 0.5;
+        thinker->priority = 0;
+    }
+
+    painoffs = 0;
+    if(thinker->curface != ST_GODFACE && thinker->curface != ST_DEADFACE)
+        painoffs = 8 * ((100 - CLAMP(player.mobj->info.health, 0, 100)) * 5 / 101);
+
+    curface = facestart + painoffs + thinker->curface;
 }
 
 bool stbar_think(stthink_t* thinker, float ft, float progt)
@@ -224,7 +305,12 @@ bool stbar_think(stthink_t* thinker, float ft, float progt)
 
     spawned = thinker->lastmobj != player.mobj;
 
-    stbar_calcface(thinker, ft, progt);
+    if(inputcmd.flags & CMD_FIRE && player.mobj->info.health > 0)
+        thinker->firetime += ft;
+    else
+        thinker->firetime = 0;
+
+    stbar_calcface(thinker, ft, progt, spawned);
 
     if(!spawned && thinker->lasthealth >= 0)
         dmg = CLAMP(thinker->lasthealth - player.mobj->info.health, 0, 100);
@@ -276,6 +362,7 @@ bool stbar_think(stthink_t* thinker, float ft, float progt)
 
     thinker->lasthealth = player.mobj->info.health;
     thinker->lastmobj = player.mobj;
+    thinker->lastweapons = player.info.weapons;
 
     return false;
 }

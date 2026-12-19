@@ -763,6 +763,11 @@ static void recvpacket(void *buf, int len)
             if(!(curpos = recvsetangle(buf, curpos, len)))
                 return;
             break;
+        case SVC_DAMAGEDIR:
+            stbar_damagedir = net_readi8(buf, curpos, len);
+            stbar_gotdamage = true;
+            curpos++;
+            break;
         default:
             fprintf(stderr, "bad packet id %d from server\n", packid);
             return;

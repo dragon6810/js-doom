@@ -59,6 +59,6 @@ void weapon_docmd(wpnst_t* state, int presses, int switchwpn);
 void weapon_tickstate(wpnst_t* state, float ft);
 void weapon_dropweapon(wpnst_t* state);
 // curwpnplayer must be set
-bool weapon_enoughammo(wpnst_t* state);
+bool weapon_enoughammo(weapon_e wepn);
 
 #endif

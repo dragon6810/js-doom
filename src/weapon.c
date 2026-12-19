@@ -32,8 +32,22 @@ void weapon_initstate(wpnst_t* state)
     state->time = 0;
 }
 
+static weapon_e switchpriority[NUM_WEAPONS] =
+{
+    WEAPON_PLASMA,
+    WEAPON_CHAIN,
+    WEAPON_SHOT,
+    WEAPON_PIST,
+    WEAPON_SAW,
+    WEAPON_ROCKET,
+    WEAPON_BFG,
+    WEAPON_FIST,
+};
+
 void weapon_docmd(wpnst_t* state, int presses, int switchwpn)
 {
+    int i;
+
     wpndef_t *def;
 
     def = &wpndefs[state->cur];
@@ -53,7 +67,21 @@ void weapon_docmd(wpnst_t* state, int presses, int switchwpn)
     if (state->state != wpndefs[state->cur].readyst)
         return;
 
-    if(presses & CMD_FIRE && weapon_enoughammo(state))
+    if((presses & CMD_FIRE) && !weapon_enoughammo(curwpnplayer->info.weapon.cur))
+    {
+        for(i=0; i<NUM_WEAPONS; i++)
+        {
+            if((curwpnplayer->info.weapons & (1 << switchpriority[i]))
+            && weapon_enoughammo(switchpriority[i]))
+            {
+                curwpnplayer->info.weapon.pend = switchpriority[i];
+                break;
+            }
+        }
+        return;
+    }
+
+    if(presses & CMD_FIRE)
     {
         if(curwpnplayer && curwpnplayer->mobj)
             level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK1);
@@ -157,18 +185,18 @@ void weapon_dropweapon(wpnst_t* state)
     state->time = LOWERTIME;
 }
 
-bool weapon_enoughammo(wpnst_t* state)
+bool weapon_enoughammo(weapon_e wepn)
 {
-    switch(state->cur)
+    switch(wepn)
     {
     case WEAPON_PIST:
     case WEAPON_SHOT:
     case WEAPON_CHAIN:
     case WEAPON_ROCKET:
     case WEAPON_PLASMA:
-        return curwpnplayer->info.ammo[wpndefs[state->cur].ammo] > 0;
+        return curwpnplayer->info.ammo[wpndefs[wepn].ammo] > 0;
     case WEAPON_BFG:
-        return curwpnplayer->info.ammo[wpndefs[state->cur].ammo] >= 40;
+        return curwpnplayer->info.ammo[wpndefs[wepn].ammo] >= 40;
     default:
         return true;
     }
@@ -176,6 +204,8 @@ bool weapon_enoughammo(wpnst_t* state)
 
 void A_ReFire()
 {
+    int i;
+
     if(!curwpnplayer)
         return;
 
@@ -185,8 +215,19 @@ void A_ReFire()
     if(curwpnplayer->info.weapon.pend != WEAPON_NONE)
         return;
 
-    if(!weapon_enoughammo(&curwpnplayer->info.weapon))
+    if(!weapon_enoughammo(curwpnplayer->info.weapon.cur))
+    {
+        for(i=0; i<NUM_WEAPONS; i++)
+        {
+            if((curwpnplayer->info.weapons & (1 << switchpriority[i]))
+            && weapon_enoughammo(switchpriority[i]))
+            {
+                curwpnplayer->info.weapon.pend = switchpriority[i];
+                break;
+            }
+        }
         return;
+    }
 
     curwpnplayer->info.weapon.state = wpndefs[curwpnplayer->info.weapon.cur].firest;
     curwpnplayer->info.weapon.time = states[curwpnplayer->info.weapon.state].tics / 35.0;

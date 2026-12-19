@@ -949,6 +949,12 @@ static void level_damageplayer(object_t* obj, int dmg, object_t* inflictor, obje
 {
     int deflected;
     player_t *damager;
+    angle_t angle;
+
+    angle = 0;
+    if(inflictor)
+        angle = ANGATAN2(inflictor->info.y - obj->info.y, inflictor->info.x - obj->info.x) - obj->info.angle;
+    player_damagedir(obj->player, angle);
 
     if(obj->player->info.flags & PFLAG_BLUARMOR)
         deflected = dmg / 2;

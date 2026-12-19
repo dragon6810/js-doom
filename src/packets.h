@@ -97,6 +97,7 @@ typedef enum
     SVC_FINISHROUND, // switch to intermission screen until CHANGELEVEL packet
     SVC_PHASETICS, // int32_t phasetics
     SVC_SETANGLE, // uint32_t (angle_t) angle
+    SVC_DAMAGEDIR, // int8_5 dir (-1 = left, 0 = forward, 1 = right)
 } packet_e;
 
 typedef struct

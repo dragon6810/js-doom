@@ -326,11 +326,9 @@ void A_BFGsound()
     snd_queueedict(sfx_bfg, curwpnplayer->mobj - mobjs);
 }
 
-static angle_t bfgangle;
-
 void A_GunFlash()
 {
-    bfgangle = curwpnplayer->mobj->info.angle;
+    
 }
 
 void A_FireBFG()
@@ -343,7 +341,7 @@ void A_FireBFG()
     
     level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK2);
 
-    angle = bfgangle;
+    angle = curwpnplayer->mobj->info.angle;
     slope = lineatk_findslope(curwpnplayer->mobj, angle, 1024);
     if(!lineatkobj)
     {
@@ -357,7 +355,7 @@ void A_FireBFG()
     }
     if(!lineatkobj)
     {
-        angle = bfgangle;
+        angle = curwpnplayer->mobj->info.angle;
         slope = 0;
     }
 
@@ -379,8 +377,10 @@ static void bfgtracer(object_t* shooter, angle_t angle)
     if(!lineatkobj)
         return;
     for(i=dmg=0; i<15; i++)
-        dmg += prand() & 7;
+        dmg += (prand() & 7) + 1;
+    isbfg = true;
     lineatk(dmg, shooter, angle, 1024, slope);
+    isbfg = false;
     if(!lineatkobj)
         return;
 
@@ -416,6 +416,8 @@ void A_BFGSpray()
     angle_t angle;
 
     if(!curmobj)
+        return;
+    if(curmobj->info.attacker < 0)
         return;
     
     shooter = &mobjs[curmobj->info.attacker];
