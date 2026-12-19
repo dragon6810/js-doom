@@ -629,7 +629,7 @@ void render_drawskyplane(visplane_t* plane)
             continue;
         
         tstep = 200.0 / screenheight;
-        // tstep *= ANGCOS(xtoangle[x]);
+        tstep *= ANGCOS(xtoangle[x]);
 
         top = CLAMP(plane->tops[x], 0, screens[SCR_LVL].h - 1);
         bottom = CLAMP(plane->bottoms[x], 0, screens[SCR_LVL].h - 1);
