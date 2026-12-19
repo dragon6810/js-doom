@@ -594,6 +594,14 @@ static void level_mobjheightscol(linedef_t* line)
     mobjceilheight = MIN(mobjceilheight, level_lineupper(line));
 }
 
+static void level_mobjmovedfloorcol(linedef_t* line)
+{
+    if(line->front && line->front->sector && line->front->sector->floormoved)
+        mobjfloorheight = MAX(mobjfloorheight, line->front->sector->floorheight);
+    if(line->back && line->back->sector && line->back->sector->floormoved)
+        mobjfloorheight = MAX(mobjfloorheight, line->back->sector->floorheight);
+}
+
 void level_mobjheights(object_t* mobj)
 {
     if(!mobj->ssector)
@@ -601,6 +609,13 @@ void level_mobjheights(object_t* mobj)
 
     mobjfloorheight = mobj->ssector->sector->floorheight;
     mobjceilheight = mobj->ssector->sector->ceilheight;
+    
+    if(mobj->info.type != MT_PLAYER && !(mobj->info.flags & (MF_SHOOTABLE | MF_MISSILE)))
+    {
+        if(!(mobj->info.flags & MF_NOBLOCKMAP))
+            level_thingcollisions(mobj->info.x, mobj->info.y, mobjinfo[mobj->info.type].radius, level_mobjmovedfloorcol, NULL);
+        return;
+    }
 
     level_thingcollisions(mobj->info.x, mobj->info.y, mobjinfo[mobj->info.type].radius, level_mobjheightscol, NULL);
 }
@@ -984,6 +999,8 @@ void level_damagemobj(object_t* obj, int dmg, object_t* inflictor, object_t* src
     angle_t a;
     float knockback;
 
+    if(!(obj->info.flags & MF_SHOOTABLE))
+        return;
     if(obj->info.health <= 0)
         return;
     if(obj->player && obj->player->info.invulntime > 0 && dmg < 1000)
@@ -1315,7 +1332,10 @@ void level_loadthings(lumpinfo_t* header)
         level_placemobj(mobj);
         if(mobj->info.type == MT_TELEPORTMAN && !mobj->ssector->sector->teleportdest)
             mobj->ssector->sector->teleportdest = mobj;
-        mobj->info.z = mobj->ssector->sector->floorheight;
+        if(mobj->info.flags & MF_SPAWNCEILING)
+            mobj->info.z = mobj->ssector->sector->ceilheight - mobj->info.height;
+        else
+            mobj->info.z = mobj->ssector->sector->floorheight;
 
         if(mobjinfo[type].flags & MF_NOSECTOR)
         {
@@ -1446,6 +1466,7 @@ void level_loadsectors(lumpinfo_t* header)
         sectors[i].nlines = 0;
         sectors[i].lines = NULL;
         sectors[i].thinker = NULL;
+        sectors[i].floormoved = false;
         sectors[i].bminx = sectors[i].bmaxx = sectors[i].bminy = sectors[i].bmaxy = -1;
     }
 

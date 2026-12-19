@@ -188,6 +188,8 @@ void doorthinkfree(doorthink_t* thinker)
 
 bool platthink(platthink_t* thinker, float ft, float progtime)
 {
+    thinker->sector->floormoved = true;
+
     switch(thinker->state)
     {
     case -1:
@@ -272,6 +274,8 @@ bool floorthink(floorthink_t* thinker, float ft, float progtime)
         sectorsound(thinker->sector, sfx_stnmov);
         thinker->lastsndtime = floorf(progtime / soundperiod) * soundperiod;
     }
+
+    thinker->sector->floormoved = true;
     
     switch(thinker->direction)
     {

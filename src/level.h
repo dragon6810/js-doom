@@ -160,6 +160,7 @@ struct sector_s
     object_t *mobjs;
 
     struct thinker_s *thinker;
+    bool floormoved; // true once a lift or floor mover has run on this sector
 
     // blockmap bounds
     int bminx, bmaxx, bminy, bmaxy;

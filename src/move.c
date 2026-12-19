@@ -73,6 +73,14 @@ static void move_validposmobj(object_t* mobj)
 
     if((movemobj->info.flags & MF_MISSILE) && mobj - mobjs == movemobj->info.attacker)
         return;
+    
+    if(movemobj->info.flags & MF_MISSILE)
+    {
+        if(movemobj->info.z > mobj->info.z + mobj->info.height)
+            return;
+        if(movemobj->info.z + movemobj->info.height < mobj->info.z)
+            return;
+    }
 
     if(movemobj->info.flags & MF_MISSILE)
         level_damagemobj(mobj, mobjinfo[movemobj->info.type].damage * ((prand() & 7) + 1), movemobj, movemobj->info.attacker != -1 ? &mobjs[movemobj->info.attacker] : NULL);
