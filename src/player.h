@@ -11,6 +11,7 @@
 #define CMD_LEFT 0x04
 #define CMD_RIGHT 0x08
 #define CMD_FIRE 0x10
+#define CMD_SPRINT 0x20
 
 #define PFLAG_BLUARMOR 0x01
 #define PFLAG_BACKPACK 0x02

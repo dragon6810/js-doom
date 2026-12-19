@@ -12,6 +12,8 @@
 
 #define FORWARDTHRUST 50.0
 #define SIDETHRUST 40.0
+#define FORWARDWALK 25.0
+#define SIDEWALK 24.0
 
 #define VIEWHEIGHT 41
 
@@ -142,12 +144,12 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
             thinker->wasonnukage = false;
     }
 
-    if(!thinker->player->lastcmd.flags
+    if(!(thinker->player->lastcmd.flags & 0xF)
     && thinker->player->mobj->info.state == S_PLAY_RUN1
     && INRANGE(thinker->player->mobj->info.xvel, -stopspeed, stopspeed)
     && INRANGE(thinker->player->mobj->info.yvel, -stopspeed, stopspeed))
         level_setmobjstate(thinker->player->mobj, mobjinfo[MT_PLAYER].spawnstate);
-    else if((thinker->player->lastcmd.flags & (0xF)) && thinker->player->mobj->info.state == S_PLAY)
+    else if((thinker->player->lastcmd.flags & 0xF) && thinker->player->mobj->info.state == S_PLAY)
         level_setmobjstate(thinker->player->mobj, mobjinfo[MT_PLAYER].seestate);
 
     if(!thinker->player->dumb
@@ -468,13 +470,13 @@ void player_docmd(player_t* play, const playercmd_t* cmd)
 
         leftmove = forwardmove = 0;
         if(cmd->flags & CMD_FORWARD)
-            forwardmove += FORWARDTHRUST;
+            forwardmove += (cmd->flags & CMD_SPRINT) ? FORWARDTHRUST : FORWARDWALK;
         if(cmd->flags & CMD_BACK)
-            forwardmove -= FORWARDTHRUST;
+            forwardmove -= (cmd->flags & CMD_SPRINT) ? FORWARDTHRUST : FORWARDWALK;
         if(cmd->flags & CMD_LEFT)
-            leftmove += SIDETHRUST;
+            leftmove += (cmd->flags & CMD_SPRINT) ? SIDETHRUST : SIDEWALK;
         if(cmd->flags & CMD_RIGHT)
-            leftmove -= SIDETHRUST;
+            leftmove -= (cmd->flags & CMD_SPRINT) ? SIDETHRUST : SIDEWALK;
 
         thrustx = (forwardmove * cosangle - leftmove * sinangle) * 35.0;
         thrusty = (forwardmove * sinangle + leftmove * cosangle) * 35.0;
