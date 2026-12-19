@@ -417,7 +417,7 @@ static void addplaydeltas(client_t* cl, netbuf_t* buf)
         return;
 
     netbuf_writeu8(buf, SVC_PLAYERDELTAS);
-    netbuf_writeu16(buf, fields);
+    netbuf_writeu32(buf, fields);
     if(fields & PFIELD_FLAGS)
         netbuf_writeu8(buf, info->flags);
     if(fields & PFIELD_ARMOR)

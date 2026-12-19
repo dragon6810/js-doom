@@ -6,10 +6,6 @@ void A_CheckReload() {}
 void A_OpenShotgun2() {}
 void A_LoadShotgun2() {}
 void A_CloseShotgun2() {}
-void A_GunFlash() {}
-void A_BFGsound() {}
-void A_FireBFG() {}
-void A_BFGSpray() {}
 void A_Pain() {}
 void A_PlayerScream() {}
 void A_XScream() {}

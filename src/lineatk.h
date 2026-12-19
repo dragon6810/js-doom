@@ -4,6 +4,7 @@
 #include "level.h"
 
 extern object_t *lineatkobj;
+extern bool isbfg;
 
 float lineatk_findslope(object_t* mobj, angle_t ang, float range);
 float lineatk_bulletslope(object_t* mobj);

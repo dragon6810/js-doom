@@ -113,6 +113,7 @@ bool player_think(playerthink_t* thinker, float frametime, float progtime)
             case 7:
                 nukagedamage = 5;
                 break;
+            case 4:
             case 11:
             case 16:
                 nukagedamage = 20;
@@ -429,6 +430,11 @@ void player_pickupcol(object_t* obj)
         curplayer->info.invulntime = 30;
         curplayer->mobj->info.flags |= MF_NOBLOOD;
         curplayer->mobj->info.flags |= MF_GLOW;
+        break;
+    case SPR_BFUG:
+        if(!player_pickupwpn(WEAPON_BFG))
+            return;
+        sound = sfx_wpnup;
         break;
     default:
         return;

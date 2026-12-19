@@ -89,7 +89,7 @@ typedef enum
     SVC_ENTDELTAS, // n times (uint16_t edict, uint16_t fields, <fields>) 0xFFFF, n times (uint16_t sector, uint8_t fields, <fields>) 0xFFFF
     CSV_INPUT, // uint8_t n, n times (uint8_t flags, uint32_t (angle_t) angle, uint8_t switchwpn, float frametime), oldest first, last is this packet's seq
     CSV_USE, //
-    SVC_PLAYERDELTAS, // uint16_t fields, <fields>
+    SVC_PLAYERDELTAS, // uint32_t fields, <fields>
     SVC_SOUND, // uint8_t sfxid, uint8_t flags, [uint16_t edict] OR [float x, float y]
     SVC_SETPLAYEDICT, // int32_t newedict
     CSV_RESPAWN, // 

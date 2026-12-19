@@ -59,6 +59,8 @@ void weapon_docmd(wpnst_t* state, int presses, int switchwpn)
             level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK1);
         state->state = wpndefs[state->cur].firest;
         state->time = states[state->state].tics / 35.0;
+        if(states[state->state].action)
+            states[state->state].action();
     }
 }
 

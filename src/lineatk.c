@@ -18,6 +18,8 @@ bool dealtdamage;
 int linedmg;
 object_t *lineatkobj = NULL;
 
+bool isbfg = false;
+
 static bool aimlinecol(float x1, float y1, float x2, float y2, linedef_t* line, float t)
 {
     float dist, bottom, top, lbotslope, ltopslope;
@@ -237,14 +239,17 @@ static bool atkmobjcol(float x1, float y1, float x2, float y2, object_t* mobj, f
     if(mtopslope < lineslope)
         return false;
 
-    if(mobj->info.flags & MF_NOBLOOD)
-        spawnpuff(t, 10);
-    else if(linedmg < 9)
-        spawnhitfx(MT_BLOOD, S_BLOOD3, t, 10);
-    else if(linedmg <= 12)
-        spawnhitfx(MT_BLOOD, S_BLOOD2, t, 10);
-    else
-        spawnhitfx(MT_BLOOD, mobjinfo[MT_BLOOD].spawnstate, t, 10);
+    if(!isbfg)
+    {
+        if(mobj->info.flags & MF_NOBLOOD)
+            spawnpuff(t, 10);
+        else if(linedmg < 9)
+            spawnhitfx(MT_BLOOD, S_BLOOD3, t, 10);
+        else if(linedmg <= 12)
+            spawnhitfx(MT_BLOOD, S_BLOOD2, t, 10);
+        else
+            spawnhitfx(MT_BLOOD, mobjinfo[MT_BLOOD].spawnstate, t, 10);
+    }
 
     dealtdamage = true;
     level_damagemobj(mobj, linedmg, atkmobj, atkmobj);

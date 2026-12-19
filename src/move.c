@@ -1,6 +1,7 @@
 #include "move.h"
 
 #include "player.h"
+#include "rand.h"
 #include "snd.h"
 
 void move(object_t* mobj, float ft)
@@ -74,7 +75,7 @@ static void move_validposmobj(object_t* mobj)
         return;
 
     if(movemobj->info.flags & MF_MISSILE)
-        level_damagemobj(mobj, mobjinfo[movemobj->info.type].damage, movemobj, movemobj->info.attacker != -1 ? &mobjs[movemobj->info.attacker] : NULL);
+        level_damagemobj(mobj, mobjinfo[movemobj->info.type].damage * ((prand() & 7) + 1), movemobj, movemobj->info.attacker != -1 ? &mobjs[movemobj->info.attacker] : NULL);
 
     collided = true;
 }

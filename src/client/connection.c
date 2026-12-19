@@ -343,7 +343,7 @@ static void* recvsound(void* buf, void* curpos, int len)
         curpos += 2;
         if(netpacketfull)
             return NULL;
-        if(edict == serverconn.edict && (sfxid == sfx_pistol || sfxid == sfx_shotgn || sfxid == sfx_sawhit || sfxid == sfx_sawful))
+        if(edict == serverconn.edict && (sfxid == sfx_pistol || sfxid == sfx_shotgn || sfxid == sfx_bfg || sfxid == sfx_sawhit || sfxid == sfx_sawful))
             return curpos;
 
         snd_playsoundedict(sfxid, edict);
@@ -365,8 +365,8 @@ static void* recvplayerdeltas(void* buf, void* curpos, int len)
     int fields;
     playerinfo_t info;
 
-    fields = net_readu16(buf, curpos, len);
-    curpos += 2;
+    fields = net_readu32(buf, curpos, len);
+    curpos += 4;
     if(netpacketfull)
         return NULL;
 

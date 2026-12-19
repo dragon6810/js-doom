@@ -320,3 +320,109 @@ void A_FirePlasma()
 
     curwpnplayer->info.ammo[wpndefs[WEAPON_PLASMA].ammo]--;
 }
+
+void A_BFGsound()
+{
+    snd_queueedict(sfx_bfg, curwpnplayer->mobj - mobjs);
+}
+
+static angle_t bfgangle;
+
+void A_GunFlash()
+{
+    bfgangle = curwpnplayer->mobj->info.angle;
+}
+
+void A_FireBFG()
+{
+    float slope;
+    angle_t angle;
+
+    if(!curwpnplayer || !curwpnplayer->mobj)
+        return;
+    
+    level_setmobjstate(curwpnplayer->mobj, S_PLAY_ATK2);
+
+    angle = bfgangle;
+    slope = lineatk_findslope(curwpnplayer->mobj, angle, 1024);
+    if(!lineatkobj)
+    {
+        angle += 1 << 26;
+        slope = lineatk_findslope(curwpnplayer->mobj, angle, 1024);
+    }
+    if(!lineatkobj)
+    {
+        angle -= 2 << 26;
+        slope = lineatk_findslope(curwpnplayer->mobj, angle, 1024);
+    }
+    if(!lineatkobj)
+    {
+        angle = bfgangle;
+        slope = 0;
+    }
+
+    spawnrocket(MT_BFG, angle, slope);
+
+    curwpnplayer->info.ammo[wpndefs[WEAPON_BFG].ammo] -= 40;
+}
+
+static void bfgtracer(object_t* shooter, angle_t angle)
+{
+    int i;
+
+    float slope;
+    int dmg;
+    int edict;
+    object_t *fog;
+
+    slope = lineatk_findslope(shooter, angle, 1024);
+    if(!lineatkobj)
+        return;
+    for(i=dmg=0; i<15; i++)
+        dmg += prand() & 7;
+    lineatk(dmg, shooter, angle, 1024, slope);
+    if(!lineatkobj)
+        return;
+
+    edict = level_findnewedict();
+    if(edict < 0)
+        return;
+    fog = &mobjs[edict];
+
+    memset(fog, 0, sizeof(object_t));
+    fog->info.exists = true;
+    fog->info.type = MT_EXTRABFG;
+    fog->info.x = lineatkobj->info.x;
+    fog->info.y = lineatkobj->info.y;
+    fog->info.z = lineatkobj->info.z + lineatkobj->info.height / 4;
+    fog->info.attacker = -1;
+    fog->info.health = mobjinfo[MT_EXTRABFG].spawnhealth;
+    fog->info.flags = mobjinfo[MT_EXTRABFG].flags;
+    fog->info.height = mobjinfo[MT_EXTRABFG].height;
+    fog->info.state = mobjinfo[MT_EXTRABFG].spawnstate;
+    fog->info.xvel = 0;
+    fog->info.yvel = 0;
+    fog->info.zvel = 0;
+
+    level_placemobj(fog);
+    level_addmobjthinker(fog);
+}
+
+void A_BFGSpray()
+{
+    int i;
+    
+    object_t *shooter;
+    angle_t angle;
+
+    if(!curmobj)
+        return;
+    
+    shooter = &mobjs[curmobj->info.attacker];
+
+    for(i=0; i<40; i++)
+    {
+        angle = curmobj->info.angle - ANG45 + ANG90 / 40 * i;
+        bfgtracer(shooter, angle);
+    }
+}

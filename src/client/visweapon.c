@@ -253,7 +253,6 @@ void A_FireMissile()
         return;
     lastfiredstate = player.info.weapon.state;
 
-    setflash(S_MISSILEFLASH1);
     snd_playsoundedict(sfx_rlaunc, serverconn.edict);
 
     curwpnplayer->info.ammo[wpndefs[WEAPON_ROCKET].ammo]--;
@@ -271,4 +270,42 @@ void A_FirePlasma()
     snd_playsoundedict(sfx_plasma, serverconn.edict);
 
     curwpnplayer->info.ammo[wpndefs[WEAPON_PLASMA].ammo]--;
+}
+
+void A_BFGsound()
+{
+    if(weaponprediction)
+        return;
+    if(lastfiredstate == player.info.weapon.state && !justrefired)
+        return;
+    lastfiredstate = player.info.weapon.state;
+
+    snd_playsoundedict(sfx_bfg, serverconn.edict);
+}
+
+void A_GunFlash()
+{
+    if(weaponprediction)
+        return;
+    if(lastfiredstate == player.info.weapon.state && !justrefired)
+        return;
+    lastfiredstate = player.info.weapon.state;
+
+    setflash(player.info.weapon.cur == WEAPON_BFG ? S_BFGFLASH1 : S_MISSILEFLASH1);
+}
+
+void A_FireBFG()
+{
+    if(weaponprediction)
+        return;
+    if(lastfiredstate == player.info.weapon.state && !justrefired)
+        return;
+    lastfiredstate = player.info.weapon.state;
+
+    curwpnplayer->info.ammo[wpndefs[WEAPON_BFG].ammo] -= 40;
+}
+
+void A_BFGSpray()
+{
+    
 }
