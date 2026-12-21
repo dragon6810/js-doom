@@ -1461,6 +1461,7 @@ void level_loadsectors(lumpinfo_t* header)
         sectors[i].light = mapsectors[i].light;
         sectors[i].special = mapsectors[i].special;
         sectors[i].tag = mapsectors[i].tag;
+        sectors[i].teleportdest = NULL;
         sectors[i].frameindex = -1;
         sectors[i].mobjs = NULL;
         sectors[i].nlines = 0;

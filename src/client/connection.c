@@ -611,8 +611,11 @@ static void* recvclev(void* buf, void* curpos, int len)
         oldgs.sideinfos[i].lower = newgs.sideinfos[i].lower = sidedefs[i].lower ? sidedefs[i].lower - textures : -1;
     }
 
+    memset(oldgs.mobjs, 0, sizeof(oldgs.mobjs));
+    memset(newgs.mobjs, 0, sizeof(newgs.mobjs));
     for(i=0; i<=mobjmax; i++)
         oldgs.mobjs[i] = newgs.mobjs[i] = mobjs[i].info;
+    oldgs.maxmobj = newgs.maxmobj = mobjmax;
 
     player.info.frags = 0;
     for(i=0; i<MAX_CLIENT; i++)
