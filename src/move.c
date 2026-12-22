@@ -323,17 +323,11 @@ void move_xy(object_t* mobj, float ft)
     } while(split);
 
     level_mobjheights(mobj);
-    if(mobj->info.z <= mobjfloorheight)
+    if(mobj->info.z + (mobj->info.zvel - 1225 * ft) * ft <= mobjfloorheight)
     {
         framefric = powf(0.90625, 35.0f * ft);
         mobj->info.xvel *= framefric;
         mobj->info.yvel *= framefric;
-    }
-
-    if(INRANGE(mobj->info.xvel, -0.0625 * 35.0, 0.0625 * 35.0)
-    && INRANGE(mobj->info.yvel, -0.0625 * 35.0, 0.0625 * 35.0))
-    {
-        mobj->info.xvel = mobj->info.yvel = 0;
     }
 }
 

@@ -73,28 +73,31 @@ void draw_rect(uint8_t col, int x, int y, int w, int h)
 {
     int ix, iy;
 
-    if(x < 0)
-    {
-        w += x;
-        x = 0;
-    }
-    if(y < 0)
-    {
-        h += y;
-        y = 0;
-    }
-    if(x + w > drawscreen->w)
-        w = drawscreen->w - x;
-    if(y + h > drawscreen->h)
-        h = drawscreen->h - y;
+    int x1, y1, x2, y2;
+    float scale;
+
+    scale = (float)screenheight / 200.0f;
+    x1 = (int)(x * scale);
+    y1 = (int)(y * scale);
+    x2 = (int)((x + w) * scale);
+    y2 = (int)((y + h) * scale);
+
+    if(x1 < 0)
+        x1 = 0;
+    if(y1 < 0)
+        y1 = 0;
+    if(x2 > drawscreen->w)
+        x2 = drawscreen->w;
+    if(y2 > drawscreen->h)
+        y2 = drawscreen->h;
     
-    if(w <= 0)
+    if(x1 >= x2)
         return;
-    if(h <= 0)
+    if(y1 >= y2)
         return;
 
-    for(ix=x; ix<x+w; ix++)
-        for(iy=y; iy<y+h; iy++)
+    for(ix=x1; ix<x2; ix++)
+        for(iy=y1; iy<y2; iy++)
             drawscreen->pixels[(iy - drawscreen->y) * drawscreen->w + ix] = col;
 }
 

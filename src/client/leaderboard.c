@@ -76,10 +76,10 @@ void leaderboard_draw(void)
     leaderboard_sort();
 
     h = (MAX_CLIENT + 1) * LEADERBOARD_ENTRYHEIGHT;
-    y = (drawscreen->h - h) / 2;
+    y = (200 - 32 - h) / 2;
 
     w = LEADERBOARD_COLUMNWIDTH * LEADERBOARD_NCOLUMN;
-    x = (drawscreen->w - w) / 2;
+    x = (320 - w) / 2;
 
     draw_rect(LEADERBOARD_COLOR1, x, y, w, LEADERBOARD_ENTRYHEIGHT);
     draw_drawtext(x + LEADERBOARD_COLUMNWIDTH * 0 + LEADERBOARD_CELLPAD, y + LEADERBOARD_CELLPAD, columnnames[0], false);

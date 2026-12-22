@@ -463,7 +463,7 @@ void player_docmd(player_t* play, const playercmd_t* cmd)
 
     level_mobjheights(play->mobj);
     floorz = mobjfloorheight;
-    if(play->mobj->info.z <= floorz && play->mobj && play->mobj->info.health)
+    if(play->mobj->info.z + (play->mobj->info.zvel - 1225 * cmd->frametime) * cmd->frametime <= floorz && play->mobj && play->mobj->info.health)
     {
         sinangle = ANGSIN(play->mobj->info.angle);
         cosangle = ANGCOS(play->mobj->info.angle);

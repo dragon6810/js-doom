@@ -1,26 +1,17 @@
-// This code is executed before the WASM module is loaded.
-// It sets the canvas element that the SDL2 backend will use for rendering.
-
 const RENDER_WIDTH = 320;
 const RENDER_HEIGHT = 200;
 
 Module['canvas'] = (function() { 
     const canvas = document.getElementById('canvas');
-    // Set the physical size of the canvas to fill the window
     canvas.width = RENDER_WIDTH;
     canvas.height = RENDER_HEIGHT;
     return canvas; 
 })();
 
 Module.onRuntimeInitialized = function() {
-    // Set the logical, internal rendering resolution.
-    // SDL will automatically scale this up to the canvas size.
     Module._screen_init(RENDER_WIDTH, RENDER_HEIGHT);
 };
 
-// When the tab is hidden, requestAnimationFrame stops and the game loop freezes.
-// Keep the server connection alive by calling net_keepalive() every 3s so the
-// server's disconnect timeout doesn't fire.
 (function() {
     let keepaliveInterval = null;
 
@@ -40,18 +31,15 @@ Module.onRuntimeInitialized = function() {
     });
 })();
 
-const DC_ID = 1; // server is always dc 1 on the client
+const DC_ID = 1;
 const CONNECT_TIMEOUT_MS = 10000;
 
-// must match the reasons in net_connfailed
 const CONNFAIL_SIGNALING = 0;
 const CONNFAIL_WEBRTC = 1;
 const CONNFAIL_TIMEOUT = 2;
 
-// the current connection attempt: { ws, pc, dc, timeout, dcopen, closed }
 globalThis.gameConnection = null;
 
-// Closes everything belonging to the current connection. Safe to call more than once.
 globalThis.disconnectFromGame = function disconnectFromGame() {
     const conn = gameConnection;
     if (!conn)
@@ -78,14 +66,12 @@ globalThis.disconnectFromGame = function disconnectFromGame() {
     }
 };
 
-// Call this from the console: connectToGame('localhost', 8080)
 globalThis.connectToGame = function connectToGame(ip, port) {
     disconnectFromGame();
 
     const conn = { ws: null, pc: null, dc: null, timeout: null, dcopen: false, closed: false };
     gameConnection = conn;
 
-    // C tears the connection down via disconnectFromGame
     const fail = (reason, err) => {
         if (conn.closed)
             return;
