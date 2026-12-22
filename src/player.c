@@ -15,8 +15,6 @@
 #define FORWARDWALK 25.0
 #define SIDEWALK 24.0
 
-#define VIEWHEIGHT 41
-
 typedef struct
 {
     thinker_t thinker;
@@ -522,11 +520,8 @@ float player_calcheadbob(object_t* playobj, float time)
     return 0.5 * sin(phase) * player_calcbobamp(playobj);
 }
 
-float player_getviewheight(object_t* playobj, float time, float frametime)
+void player_tickviewheight(object_t* playobj, float frametime)
 {
-    float bob;
-    float h;
-
     if(playobj->info.health)
     {
         pviewheight += deltaviewheight * frametime * 35.0;
@@ -543,16 +538,21 @@ float player_getviewheight(object_t* playobj, float time, float frametime)
         }
         if(pviewheight < VIEWHEIGHT)
             deltaviewheight += 0.25 * frametime * 35.0;
-
-        bob = player_calcheadbob(playobj, time);
     }
     else
     {
         pviewheight -= frametime * 35.0;
         if(pviewheight < 6)
             pviewheight = 6;
-        bob = 0;
     }
+}
+
+float player_getviewheight(object_t* playobj, float time)
+{
+    float bob;
+    float h;
+
+    bob = playobj->info.health ? player_calcheadbob(playobj, time) : 0;
 
     h = bob + pviewheight + playobj->info.z;
     level_mobjheights(playobj);

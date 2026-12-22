@@ -10,10 +10,52 @@ gamestate_t oldgs = {};
 gamestate_t newgs = {};
 wpnst_t startwpn = {};
 
-void predictplayer(void)
+typedef struct
+{
+    float height;
+    float delta;
+} viewst_t;
+
+static viewst_t viewstates[PRED_WINDOW] = {};
+
+void saveviewheight(int seq)
+{
+    viewstates[seq % PRED_WINDOW].height = pviewheight;
+    viewstates[seq % PRED_WINDOW].delta = deltaviewheight;
+}
+
+void resetviewheight(void)
+{
+    int i;
+
+    pviewheight = VIEWHEIGHT;
+    deltaviewheight = 0;
+    for(i=0; i<PRED_WINDOW; i++)
+        saveviewheight(i);
+}
+
+// mobjfloorheight as the server had it in the newest snapshot
+static void serverheights(object_t* mobj)
+{
+    int i;
+
+    if(newgs.sectorinfos)
+    {
+        for(i=0; i<nsectors; i++)
+        {
+            sectors[i].floorheight = newgs.sectorinfos[i].floorheight;
+            sectors[i].ceilheight = newgs.sectorinfos[i].ceilheight;
+        }
+    }
+
+    level_mobjheights(mobj);
+}
+
+void predictplayer(float abstime)
 {
     int i;
     int start, end;
+    bool onfloor;
     wpnst_t savewpn;
 
     player.info.weapon = startwpn;
@@ -21,6 +63,16 @@ void predictplayer(void)
     level_unplacemobj(&mobjs[serverconn.edict]);
     mobjs[serverconn.edict].info = newgs.mobjs[serverconn.edict];
     level_placemobj(&mobjs[serverconn.edict]);
+    
+    serverheights(&mobjs[serverconn.edict]);
+    onfloor = mobjs[serverconn.edict].info.z <= mobjfloorheight;
+    interpsectors(abstime);
+    level_mobjheights(&mobjs[serverconn.edict]);
+    if(onfloor || mobjs[serverconn.edict].info.z < mobjfloorheight)
+        mobjs[serverconn.edict].info.z = mobjfloorheight;
+
+    pviewheight = viewstates[serverconn.chan.inack % PRED_WINDOW].height;
+    deltaviewheight = viewstates[serverconn.chan.inack % PRED_WINDOW].delta;
 
     start = serverconn.chan.inack + 1;
     end = serverconn.chan.outseq;
@@ -34,11 +86,16 @@ void predictplayer(void)
     for(i=start; i<=end; i++)
     {
         if(inputwindow[i % PRED_WINDOW].frametime <= 0)
+        {
+            saveviewheight(i);
             continue;
+        }
 
         player.lastcmd = inputwindow[i % PRED_WINDOW];
         player_docmd(&player, &inputwindow[i % PRED_WINDOW]);
         weapon_tickstate(&player.info.weapon, inputwindow[i % PRED_WINDOW].frametime);
+        player_tickviewheight(player.mobj, inputwindow[i % PRED_WINDOW].frametime);
+        saveviewheight(i);
     }
 }
 

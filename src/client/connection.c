@@ -142,6 +142,7 @@ static void* recvsetplayedict(void* buf, void* curpos, int len)
 
     for(i = serverconn.chan.inack + 1; i <= serverconn.chan.outseq; i++)
         memset(&inputwindow[i % PRED_WINDOW], 0, sizeof(playercmd_t));
+    resetviewheight();
     
     screen_wipe();
 

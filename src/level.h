@@ -243,6 +243,8 @@ sector_t* level_getlowestneighborfloorsec(sector_t* sec);
 float level_gethighestneighborfloor(sector_t* sec);
 float level_getlowestbottomtex(sector_t* sec);
 sector_t* level_getnexthighestneighborfloor(sector_t* sec);
+// pushes mobjs, and pulls mobjs that were standing on a lowering floor
+void level_adjustplanes(sector_t* sec, float oldfloor);
 bool level_mobjstuckinblock(int bx, int by);
 void level_setmobjstate(object_t* obj, statenum_t state);
 void level_damagemobj(object_t* obj, int dmg, object_t* inflictor, object_t* src);

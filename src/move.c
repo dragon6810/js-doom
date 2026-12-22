@@ -337,6 +337,13 @@ void move_z(object_t* mobj, float ft)
 
     level_mobjheights(mobj);
 
+    // smooth step up
+    if(mobj->player && mobj->info.z < mobjfloorheight)
+    {
+        pviewheight -= mobjfloorheight - mobj->info.z;
+        deltaviewheight = (VIEWHEIGHT - pviewheight) / 8.0;
+    }
+
     if(!(mobj->info.flags & MF_NOGRAVITY))
         mobj->info.zvel -= 1225 * ft;
     

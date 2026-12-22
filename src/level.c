@@ -609,7 +609,7 @@ void level_mobjheights(object_t* mobj)
 
     mobjfloorheight = mobj->ssector->sector->floorheight;
     mobjceilheight = mobj->ssector->sector->ceilheight;
-    
+
     if(mobj->info.type != MT_PLAYER && !(mobj->info.flags & (MF_SHOOTABLE | MF_MISSILE)))
     {
         if(!(mobj->info.flags & MF_NOBLOCKMAP))
@@ -828,6 +828,30 @@ float level_lineupper(linedef_t* line)
         upper = line->back->sector->ceilheight;
     
     return upper;
+}
+
+void level_adjustplanes(sector_t* sec, float oldfloor)
+{
+    int bx, by;
+    object_t *mobj;
+
+    for(bx=sec->bminx; bx<=sec->bmaxx; bx++)
+    {
+        for(by=sec->bminy; by<=sec->bmaxy; by++)
+        {
+            for(mobj=blockmap.blks[by * blockmap.w + bx].mobjs; mobj; mobj=mobj->bnext)
+            {
+                level_mobjheights(mobj);
+                if(sec->floorheight < oldfloor && mobj->info.z == oldfloor)
+                    mobj->info.z = sec->floorheight;
+
+                if(mobj->info.z > mobjceilheight - mobj->info.height)
+                    mobj->info.z = mobjceilheight - mobj->info.height;
+                if(mobj->info.z < mobjfloorheight)
+                    mobj->info.z = mobjfloorheight;
+            }
+        }
+    }
 }
 
 bool level_mobjstuckinblock(int bx, int by)

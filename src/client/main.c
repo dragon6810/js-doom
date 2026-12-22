@@ -73,13 +73,14 @@ void dorespawn(void)
 bool uselastframe = false;
 char textinputchar = 0;
 bool openleaderboard = false;
+float turntime = 0;
 
 static bool menutab = false, menusel = false, menuleft = false, menuright = false, menubackspace = false;
 
 void gatherinput(void)
 {
     SDL_Event e;
-    const angle_t turnspeed = DEGTOANG(180.0 * inputcmd.frametime);
+    angle_t turnspeed;
 
     sendinputs = true;
     inputcmd.flags = 0;
@@ -122,7 +123,7 @@ void gatherinput(void)
     if(keystates[SDL_SCANCODE_D]) inputcmd.flags |= CMD_RIGHT;
     if(keystates[SDL_SCANCODE_RCTRL] || keystates[SDL_SCANCODE_RALT] || keystates[SDL_SCANCODE_RSHIFT]) inputcmd.flags |= CMD_FIRE;
     inputcmd.flags |= CMD_SPRINT;
-    if(keystates[SDL_SCANCODE_LSHIFT]) inputcmd.flags &= ~CMD_SPRINT;
+    if(keystates[SDL_SCANCODE_LSHIFT]) inputcmd.flags |= ~CMD_SPRINT;
 
     if(keystates[SDL_SCANCODE_1]) inputcmd.switchwpn = WEAPON_FIST;
     if(keystates[SDL_SCANCODE_2]) inputcmd.switchwpn = WEAPON_PIST;
@@ -134,8 +135,16 @@ void gatherinput(void)
 
     if(player.mobj)
         inputcmd.angle = mobjs[serverconn.edict].info.angle;
-    if(keystates[SDL_SCANCODE_LEFT]) inputcmd.angle += turnspeed;
-    if(keystates[SDL_SCANCODE_RIGHT]) inputcmd.angle -= turnspeed;
+    if(!keystates[SDL_SCANCODE_LEFT] && !keystates[SDL_SCANCODE_RIGHT])
+        turntime = 0;
+    else
+        turntime += inputcmd.frametime;
+    
+    turnspeed = 940 << 16;
+    if(turntime < 6.0 / 35.0)
+        turnspeed >>= 1;
+    if(keystates[SDL_SCANCODE_LEFT]) inputcmd.angle += (angle_t) ((float) turnspeed * 35.0 * inputcmd.frametime);
+    if(keystates[SDL_SCANCODE_RIGHT]) inputcmd.angle -= (angle_t) ((float) turnspeed * 35.0 * inputcmd.frametime);
 
     openleaderboard = keystates[SDL_SCANCODE_TAB];
 
@@ -157,8 +166,6 @@ void gatherinput(void)
         uselastframe = false;
 }
 
-float lastplayerz = INFINITY, playerz;
-
 static void display(float frametime, float curtime, float progtime)
 {
     switch(curgs)
@@ -174,29 +181,22 @@ static void display(float frametime, float curtime, float progtime)
                 break;
 
             snapentities();
-            predictplayer();
-            interpsectors(curtime / 1000.0);
+            predictplayer(curtime / 1000.0);
 
             weaponprediction = false;
             player.lastcmd = inputcmd;
             player_docmd(&player, &inputcmd);
             weapon_tickstate(&player.info.weapon, frametime);
+            player_tickviewheight(player.mobj, frametime);
+            saveviewheight(serverconn.chan.outseq + 1);
 
             interpentities(curtime / 1000.0);
 
             visweapon_tick(inputcmd.frametime);
 
-            playerz = mobjs[serverconn.edict].info.z;
-            if(lastplayerz != INFINITY && playerz > lastplayerz)
-            {
-                pviewheight -= playerz - lastplayerz;
-                deltaviewheight = (41.0 - pviewheight) / 8;
-            }
-            lastplayerz = playerz;
-
             viewx = mobjs[serverconn.edict].info.x;
             viewy = mobjs[serverconn.edict].info.y;
-            viewz = player_getviewheight(&mobjs[serverconn.edict], progtime, frametime);
+            viewz = player_getviewheight(&mobjs[serverconn.edict], progtime);
             viewangle = mobjs[serverconn.edict].info.angle;
             snd_update(viewx, viewy, viewangle);
             ripple_step(frametime);

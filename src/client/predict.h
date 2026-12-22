@@ -15,7 +15,11 @@ extern gamestate_t newgs;
 extern wpnst_t startwpn;
 
 void snapentities(void);
-void predictplayer(void);
+// also interpolates the sectors, since standing on a lift depends on both
+void predictplayer(float abstime);
+// remembers the view height as it was after command seq
+void saveviewheight(int seq);
+void resetviewheight(void);
 void interpsectors(float abstime);
 void interpentities(float abstime);
 

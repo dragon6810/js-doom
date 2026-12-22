@@ -100,6 +100,7 @@ bool doorthink(doorthink_t* thinker, float ft, float progtime)
     {
     case 1:
         thinker->sector->ceilheight += thinker->speed * ft;
+        level_adjustplanes(thinker->sector, thinker->sector->floorheight);
 
         if(thinker->sector->ceilheight < thinker->top)
             return false;
@@ -140,6 +141,7 @@ bool doorthink(doorthink_t* thinker, float ft, float progtime)
         }
     case -1:
         thinker->sector->ceilheight -= thinker->speed * ft;
+        level_adjustplanes(thinker->sector, thinker->sector->floorheight);
 
         if(level_mobjstuckinsector(thinker->sector))
         {
@@ -194,6 +196,7 @@ bool platthink(platthink_t* thinker, float ft, float progtime)
     {
     case -1:
         thinker->sector->floorheight -= thinker->speed * ft;
+        level_adjustplanes(thinker->sector, thinker->sector->floorheight + thinker->speed * ft);
         if(thinker->sector->floorheight <= thinker->bottom)
         {
             sectorsound(thinker->sector, sfx_pstop);
@@ -228,6 +231,7 @@ bool platthink(platthink_t* thinker, float ft, float progtime)
         return false;
     case 1:
         thinker->sector->floorheight += thinker->speed * ft;
+        level_adjustplanes(thinker->sector, thinker->sector->floorheight - thinker->speed * ft);
         if(level_mobjstuckinsector(thinker->sector))
         {
             thinker->sector->floorheight -= thinker->speed * ft;
@@ -281,6 +285,7 @@ bool floorthink(floorthink_t* thinker, float ft, float progtime)
     {
     case 1:
         thinker->sector->floorheight += thinker->speed * ft;
+        level_adjustplanes(thinker->sector, thinker->sector->floorheight - thinker->speed * ft);
         if(!thinker->docrush && level_mobjstuckinsector(thinker->sector))
             thinker->sector->floorheight -= thinker->speed * ft;
         
@@ -305,6 +310,7 @@ bool floorthink(floorthink_t* thinker, float ft, float progtime)
         return false;
     case -1:
         thinker->sector->floorheight -= thinker->speed * ft;
+        level_adjustplanes(thinker->sector, thinker->sector->floorheight + thinker->speed * ft);
         
         if(thinker->sector->floorheight <= thinker->dest)
         {
@@ -363,6 +369,7 @@ bool crushthink(crushthink_t* thinker, float ft, float progtime)
             thinker->sector->ceilheight = thinker->top;
             thinker->direction = -1;
         }
+        level_adjustplanes(thinker->sector, thinker->sector->floorheight);
         break;
     case -1:
         thinker->sector->ceilheight -= thinker->curspeed * ft;
@@ -372,6 +379,7 @@ bool crushthink(crushthink_t* thinker, float ft, float progtime)
             thinker->direction = 1;
             thinker->curspeed = thinker->speed;
         }
+        level_adjustplanes(thinker->sector, thinker->sector->floorheight);
         break;
     default:
         break;

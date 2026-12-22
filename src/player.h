@@ -24,6 +24,8 @@
 
 #define PLAYER_MAXNAME 16
 
+#define VIEWHEIGHT 41
+
 typedef struct
 {
     int flags;
@@ -71,7 +73,8 @@ void player_initinfo(playerinfo_t* info);
 void player_docmd(player_t* play, const playercmd_t* cmd);
 float player_calcbobamp(object_t* playobj);
 float player_calcheadbob(object_t* playobj, float time);
-float player_getviewheight(object_t* playobj, float time, float frametime);
+void player_tickviewheight(object_t* playobj, float frametime);
+float player_getviewheight(object_t* playobj, float time);
 int player_maxammo(player_t* player, ammo_e ammo);
 void player_use(player_t* player);
 // tells the player's client to face angle (server only, the client's version does nothing)
