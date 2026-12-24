@@ -312,7 +312,7 @@ void menu_input(menu_t* menu, float time)
         menu_movesel(menu, -1, time);
 
     if(menu->selection >= 0
-    && input_typechar == ' ' || input_typechar == '\n'
+    && (input_typechar == ' ' || input_typechar == '\n')
     && menu->els[menu->selection].type == MENUEL_BUTTON 
     && menu->els[menu->selection].button.callback)
     {

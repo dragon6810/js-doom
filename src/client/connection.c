@@ -10,6 +10,7 @@
 #include "client.h"
 #include "clsnd.h"
 #include "level.h"
+#include "menu.h"
 #include "mus.h"
 #include "net.h"
 #include "netchan.h"
@@ -63,6 +64,32 @@ void beginconnection(void)
     connectionfailed = false;
     serverconn.state = CLSTATE_DC;
     net_reset();
+}
+
+void leaveserver(void)
+{
+    EM_ASM({disconnectFromGame();});
+    net_reset();
+    serverconn.state = CLSTATE_DC;
+    serverconn.edict = -1;
+
+    player_free(&player);
+    player.mobj = NULL;
+    level_unload();
+
+    free(oldgs.sectorinfos);
+    free(newgs.sectorinfos);
+    free(oldgs.sideinfos);
+    free(newgs.sideinfos);
+    oldgs.sectorinfos = newgs.sectorinfos = NULL;
+    oldgs.sideinfos = newgs.sideinfos = NULL;
+
+    screen_wipe();
+    screen_setpal(palettes[0]);
+    mus_startlmp(wad_findlump("D_INTRO", true));
+
+    curgs = CLGS_MAINMENU;
+    curmenu = NULL;
 }
 
 static void connect(void)
@@ -633,6 +660,7 @@ static void* recvshake(void* buf, void* curpos, int len)
 
     int nwads;
     char wadname[13];
+    char name[PLAYER_MAXNAME+1];
 
     strcpy(connection_log, "handshake recieved...");
 
@@ -672,7 +700,9 @@ static void* recvshake(void* buf, void* curpos, int len)
     stbar_init();
     mus_init();
 
+    strcpy(name, player.name);
     memset(&player, 0, sizeof(player));
+    strcpy(player.name, name);
     player.dumb = true;
 
     player.mobj = NULL;
@@ -684,11 +714,11 @@ static void* recvshake(void* buf, void* curpos, int len)
 
     serverconn.state = CLSTATE_CONNECTED;
     curgs = CLGS_CONNECTED;
+    curmenu = NULL;
 
     return curpos;
 }
 
-// inputs take their angle from the player mobj, so this is what the next input sends
 static void* recvsetangle(void* buf, void* curpos, int len)
 {
     angle_t angle;

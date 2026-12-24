@@ -289,7 +289,7 @@ void snd_update(float lx, float ly, angle_t lang)
     for(i=0; i<SND_CHANNELS; i++)
     {
         ch = &channels[i];
-        if(!ch->active || (ch->hasedict && ch->edict == serverconn.edict))
+        if(!ch->active || ch->local || (ch->hasedict && ch->edict == serverconn.edict))
             continue;
 
         x = ch->srcx;

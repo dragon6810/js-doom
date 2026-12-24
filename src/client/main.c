@@ -12,6 +12,7 @@
 #include "clsnd.h"
 #include "connection.h"
 #include "draw.h"
+#include "gamemenu.h"
 #include "hud.h"
 #include "input.h"
 #include "intermission.h"
@@ -158,7 +159,17 @@ void gatherinput(void)
 
     openleaderboard = keystates[SDL_SCANCODE_TAB];
 
-    if(keystates[SDL_SCANCODE_SPACE])
+    if(curmenu)
+    {
+        inputcmd.flags = 0;
+        if(player.mobj)
+            inputcmd.angle = mobjs[serverconn.edict].info.angle;
+        turntime = 0;
+        inputcmd.switchwpn = 0;
+        openleaderboard = false;
+    }
+
+    if(!curmenu && keystates[SDL_SCANCODE_SPACE])
     {
         if(!uselastframe)
         {
@@ -219,14 +230,24 @@ static void display(float frametime, float curtime, float progtime)
             hud_draw();
             if(openleaderboard)
                 leaderboard_draw();
+            menu_draw(curmenu, progtime);
             stbar_draw();
             break;
         case PHASE_INTERMISSION:
             intermission_draw();
+            menu_draw(curmenu, progtime);
             break;
         default:
             break;
         }
+
+        if(!curmenu && input_typechar == TYPECHAR_ESC)
+        {
+            gamemenu_open();
+            input_typechar = 0;
+        }
+        menu_input(curmenu, progtime);
+
         break;
     default:
         break;
@@ -321,6 +342,7 @@ int main()
     wad_loadcolormap();
     screen_setpal(palettes[0]);
     mainmenu_findlumps();
+    gamemenu_findlumps();
     draw_init();
     menu_init();
     intermission_init();

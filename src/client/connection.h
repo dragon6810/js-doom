@@ -32,6 +32,8 @@ extern bool connectionfailed;
 
 // resets connection state, call before connectToGame
 void beginconnection(void);
+// disconnects and goes back to the title screen
+void leaveserver(void);
 void recvfromserver(float clocktime);
 void sendtoserver(void);
 
