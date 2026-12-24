@@ -37,6 +37,7 @@ typedef struct
     int edict;
     float srcx, srcy;
     int priority;
+    bool local;
 } sndchan_t;
 
 static sndcache_t cache[NUMSFX];
@@ -179,7 +180,7 @@ static void calcsepvol(float srcx, float srcy, float *lv, float *rv)
     *rv = vol * sep;
 }
 
-static void startchannel(int sfxid, bool hasedict, int edict, float x, float y)
+static void startchannel(int sfxid, bool hasedict, int edict, float x, float y, bool local)
 {
     int i, newpri;
     sndchan_t *ch, *lowest;
@@ -190,7 +191,7 @@ static void startchannel(int sfxid, bool hasedict, int edict, float x, float y)
 
     newpri = sounds[sfxid].priority;
 
-    if(hasedict && edict == serverconn.edict)
+    if(local || (hasedict && edict == serverconn.edict))
         lv = rv = 1.0f;
     else
     {
@@ -234,17 +235,18 @@ static void startchannel(int sfxid, bool hasedict, int edict, float x, float y)
         ch = lowest;
     }
 
-    ch->active   = true;
-    ch->samples  = cache[sfxid].samples;
+    ch->active = true;
+    ch->samples = cache[sfxid].samples;
     ch->nsamples = cache[sfxid].nsamples;
-    ch->pos      = 0;
-    ch->leftvol  = lv;
+    ch->pos = 0;
+    ch->leftvol = lv;
     ch->rightvol = rv;
-    ch->hasedict  = hasedict;
-    ch->edict     = edict;
-    ch->srcx      = x;
-    ch->srcy      = y;
-    ch->priority  = newpri;
+    ch->hasedict = hasedict;
+    ch->edict = edict;
+    ch->srcx = x;
+    ch->srcy = y;
+    ch->priority = newpri;
+    ch->local = local;
 
     SDL_UnlockAudioDevice(audiodev);
 }
@@ -254,7 +256,7 @@ void snd_playsoundedict(int sfxid, int edict)
     decodesound(sfxid);
     if(!cache[sfxid].samples)
         return;
-    startchannel(sfxid, true, edict, 0, 0);
+    startchannel(sfxid, true, edict, 0, 0, false);
 }
 
 void snd_playsoundpos(int sfxid, float x, float y)
@@ -262,7 +264,15 @@ void snd_playsoundpos(int sfxid, float x, float y)
     decodesound(sfxid);
     if(!cache[sfxid].samples)
         return;
-    startchannel(sfxid, false, -1, x, y);
+    startchannel(sfxid, false, -1, x, y, false);
+}
+
+void snd_playsoundlocal(int sfxid)
+{
+    decodesound(sfxid);
+    if(!cache[sfxid].samples)
+        return;
+    startchannel(sfxid, false, -1, 0, 0, true);
 }
 
 void snd_update(float lx, float ly, angle_t lang)

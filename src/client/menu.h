@@ -50,17 +50,22 @@ typedef struct
     };
 } menuel_t;
 
-typedef struct
+typedef struct menu_s
 {
     int nels;
     menuel_t *els;
+
+    struct menu_s *parent;
+    bool lockescape;
 
     int selection;
     float timeofselection;
 } menu_t;
 
+extern menu_t *curmenu;
+
 void menu_init(void);
 void menu_draw(menu_t* menu, float time);
-void menu_input(menu_t* menu, float time, bool select, bool press, bool left, bool right, bool backspace);
+void menu_input(menu_t* menu, float time);
 
 #endif

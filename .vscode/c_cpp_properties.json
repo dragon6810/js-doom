@@ -1,0 +1,27 @@
+{
+    "version": 4,
+    "env": {
+        "emscripten": "/opt/homebrew/opt/emscripten/libexec"
+    },
+    "configurations": [
+        {
+            "name": "js-doom",
+            "compilerPath": "${emscripten}/llvm/bin/clang",
+            "compilerArgs": [
+                "--target=wasm32-unknown-emscripten",
+                "--sysroot=${emscripten}/cache/sysroot"
+            ],
+            "includePath": [
+                "${workspaceFolder}/src",
+                "${workspaceFolder}/Nuked-OPL3",
+                "${workspaceFolder}/cJSON",
+                "${workspaceFolder}/libdatachannel/include",
+                "${emscripten}/cache/sysroot/include/SDL2",
+                "${emscripten}/cache/sysroot/include/compat",
+                "${emscripten}/cache/sysroot/include"
+            ],
+            "cStandard": "gnu17",
+            "intelliSenseMode": "linux-clang-x86"
+        }
+    ]
+}

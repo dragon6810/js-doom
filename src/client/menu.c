@@ -5,11 +5,27 @@
 #include <string.h>
 
 #include "client.h"
+#include "input.h"
+#include "snd.h"
 
 #define NSKULLFRAMES 2
 
 lumpinfo_t *skullframes[NSKULLFRAMES] = {};
 lumpinfo_t *textboxbg[3] = {};
+
+menu_t *curmenu = NULL;
+
+static bool menu_isselectable(menuel_e el)
+{
+    switch(el)
+    {
+    case MENUEL_BUTTON:
+    case MENUEL_TEXTBOX:
+        return true;
+    default:
+        return false;
+    }
+}
 
 void menu_init(void)
 {
@@ -161,12 +177,35 @@ static void menu_drawel(menu_t* menu, float time, menuel_t* el)
     }
 }
 
+static int menu_getleftmost(menu_t* menu)
+{
+    int i;
+
+    int left, leftmost;
+
+    if(!menu || !menu->nels)
+        return 0;
+
+    for(i=0; i<menu->nels; i++)
+    {
+        left = menu_getelleft(&menu->els[i]);
+        if(!i || left < leftmost)
+            leftmost = left;
+    }
+
+    return leftmost;
+}
+
 void menu_draw(menu_t* menu, float time)
 {
     int i;
 
     int curfame;
     int skullframe, skullx, skully;
+    pic_t *skullpic;
+
+    if(!menu)
+        return;
 
     for(i=0; i<menu->nels; i++)
     {
@@ -182,25 +221,23 @@ void menu_draw(menu_t* menu, float time)
         skullframe &= 1;
 
         wad_cache(skullframes[skullframe]);
-        {
-            pic_t *skulpic = (pic_t*)skullframes[skullframe]->cache;
-            skully = menu->els[i].y + menu_getelheight(&menu->els[i]) / 2 - skulpic->h + skulpic->yoffs;
-            skullx = menu_getelleft(&menu->els[i]) - 12 - skulpic->w + skulpic->xoffs;
-            draw_scaledpic(skullframes[skullframe]->cache, NULL, colormap->maps[0], skullx << FIXEDSHIFT, skully << FIXEDSHIFT);
-        }
+        skullpic = (pic_t*) skullframes[skullframe]->cache;
+        skully = menu->els[i].y + menu_getelheight(&menu->els[i]) / 2 - skullpic->h + skullpic->yoffs;
+        skullx = menu_getleftmost(menu) - 12 - skullpic->w + skullpic->xoffs;
+        draw_scaledpic(skullframes[skullframe]->cache, NULL, colormap->maps[0], skullx << FIXEDSHIFT, skully << FIXEDSHIFT);
     }
 }
 
-static void menu_textboxinput(menuel_t* el, bool left, bool right, bool backspace)
+static void menu_textboxinput(menuel_t* el)
 {
     char *text;
     int len;
-
+    
     text = el->textbox.text;
 
-    if(left)
+    if(input_typechar == TYPECHAR_LEFT)
         el->textbox.cursor--;
-    if(right)
+    if(input_typechar == TYPECHAR_RIGHT)
         el->textbox.cursor++;
 
     len = strlen(text);
@@ -209,7 +246,7 @@ static void menu_textboxinput(menuel_t* el, bool left, bool right, bool backspac
     if(el->textbox.cursor > len)
         el->textbox.cursor = len;
 
-    if(backspace && el->textbox.cursor)
+    if(input_typechar == '\b' && el->textbox.cursor)
     {
         memmove(text + el->textbox.cursor - 1, text + el->textbox.cursor, len - el->textbox.cursor + 1);
         el->textbox.cursor--;
@@ -217,26 +254,72 @@ static void menu_textboxinput(menuel_t* el, bool left, bool right, bool backspac
     }
 
     // text holds max + 1 chars
-    if(textinputchar && len < el->textbox.max)
+    if(input_typechar >= ' ' && len < el->textbox.max)
     {
         memmove(text + el->textbox.cursor + 1, text + el->textbox.cursor, len - el->textbox.cursor + 1);
-        text[el->textbox.cursor] = textinputchar;
+        text[el->textbox.cursor] = input_typechar;
         el->textbox.cursor++;
     }
 }
 
-void menu_input(menu_t* menu, float time, bool select, bool press, bool left, bool right, bool backspace)
+static void menu_movesel(menu_t* menu, int dir, float time)
 {
-    if(select)
+    int i;
+
+    if(dir != -1 && dir != 1)
+        return;
+    if(!menu->nels)
+        return;
+    for(i=0; i<menu->nels; i++)
+        if(menu_isselectable(menu->els[i].type))
+            break;
+    if(i >= menu->nels)
+        return;
+
+    if(menu->selection == -1)
     {
-        menu->timeofselection = time;
-        menu->selection++;
+        menu->selection = 0;
+        dir = 1;
     }
-    menu->selection %= menu->nels;
+    else 
+        menu->selection = (menu->selection + dir + menu->nels) % menu->nels;
+    
+    while(!menu_isselectable(menu->els[menu->selection].type))
+        menu->selection = (menu->selection + dir + menu->nels) % menu->nels;
+    
+    menu->timeofselection = time;
+    snd_playsoundlocal(sfx_pstop);
+}
 
-    if(press && menu->els[menu->selection].type == MENUEL_BUTTON && menu->els[menu->selection].button.callback)
+void menu_input(menu_t* menu, float time)
+{
+    if(!menu)
+        return;
+
+    if(input_typechar == TYPECHAR_ESC && !menu->lockescape)
+    {
+        curmenu = menu->parent;
+        if(!curmenu)
+            snd_playsoundlocal(sfx_swtchx);
+        else
+            snd_playsoundlocal(sfx_swtchn);
+        return;
+    }
+
+    if(input_typechar == '\t' || input_typechar == TYPECHAR_DOWN)
+        menu_movesel(menu, 1, time);
+    else if(input_typechar == TYPECHAR_UP)
+        menu_movesel(menu, -1, time);
+
+    if(menu->selection >= 0
+    && input_typechar == ' ' || input_typechar == '\n'
+    && menu->els[menu->selection].type == MENUEL_BUTTON 
+    && menu->els[menu->selection].button.callback)
+    {
         menu->els[menu->selection].button.callback();
+        snd_playsoundlocal(sfx_pistol);
+    }
 
-    if(menu->els[menu->selection].type == MENUEL_TEXTBOX)
-        menu_textboxinput(&menu->els[menu->selection], left, right, backspace);
+    if(menu->selection >= 0 && menu->els[menu->selection].type == MENUEL_TEXTBOX)
+        menu_textboxinput(&menu->els[menu->selection]);
 }

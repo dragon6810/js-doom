@@ -662,12 +662,14 @@ static void* recvshake(void* buf, void* curpos, int len)
 
         wadname[12] = 0;
         if(strcmp(wadname, "doom.wad"))
+        {
             wad_load(wadname);
+            snd_findlumps();
+        }
     }
 
     render_init();
     stbar_init();
-    snd_findlumps();
     mus_init();
 
     memset(&player, 0, sizeof(player));

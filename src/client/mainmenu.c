@@ -10,6 +10,7 @@
 #include "draw.h"
 #include "menu.h"
 #include "rand.h"
+#include "snd.h"
 #include "wad.h"
 
 void mainmenu_mainconncallback(void);
@@ -21,7 +22,7 @@ static menuel_t mainmenuels[] =
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = mainmenu_mainconncallback },
     { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = NULL },
 };
-static menu_t mainmenu = { 2, &mainmenuels, 0 };
+static menu_t mainmenu = { 2, &mainmenuels, NULL, false, 0, 0 };
 
 #define CONNADDR_MAX 24
 
@@ -32,15 +33,13 @@ static menuel_t connmenuels[] =
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = CONNADDR_MAX, .textbox.text = connaddr },
     { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = mainmenu_connconncallback },
 };
-static menu_t connmenu = { 3, &connmenuels, 0 };
+static menu_t connmenu = { 3, &connmenuels, &mainmenu, false, 0, 0};
 
 static menuel_t connectingels[] = 
 {
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_TEXT, .text.text = connection_log, .text.width = 240 },
 };
-static menu_t connecting = { 1, &connectingels, 0 };
-
-static menu_t *curmenu = &mainmenu;
+static menu_t connecting = { 1, &connectingels, &connmenu, false, -1, 0 };
 
 void mainmenu_doconnect(const char* host, int port)
 {
@@ -88,7 +87,7 @@ void mainmenu_findlumps(void)
     connmenuels[2].button.lump = mainmenuels[0].button.lump;
 }
 
-void mainmenu_draw(float time, bool select, bool press, bool left, bool right, bool backspace)
+void mainmenu_draw(void)
 {
     drawscreen = &screens[SCR_MENU];
     
@@ -97,15 +96,15 @@ void mainmenu_draw(float time, bool select, bool press, bool left, bool right, b
         wad_cache(backgroundlump);
         draw_scaledpic(backgroundlump->cache, NULL, colormap->maps[0], 0, 0);
     }
-
-    menu_input(curmenu, time, select, press, left, right, backspace);
-    menu_draw(curmenu, time);
-
-    if(curmenu == &connecting && connectionfailed && press)
-        curmenu = &connmenu;
 }
 
 void mainmenu_init(void)
 {
 
+}
+
+void mainmenu_open(void)
+{
+    curmenu = &mainmenu;
+    snd_playsoundlocal(sfx_swtchn);
 }

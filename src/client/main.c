@@ -13,6 +13,7 @@
 #include "connection.h"
 #include "draw.h"
 #include "hud.h"
+#include "input.h"
 #include "intermission.h"
 #include "leaderboard.h"
 #include "level.h"
@@ -71,11 +72,8 @@ void dorespawn(void)
 }
 
 bool uselastframe = false;
-char textinputchar = 0;
 bool openleaderboard = false;
 float turntime = 0;
-
-static bool menutab = false, menusel = false, menuleft = false, menuright = false, menubackspace = false;
 
 void gatherinput(void)
 {
@@ -85,32 +83,44 @@ void gatherinput(void)
     sendinputs = true;
     inputcmd.flags = 0;
     inputcmd.switchwpn = WEAPON_NONE;
-    textinputchar = 0;
-    menutab = menusel = menuleft = menuright = menubackspace = false;
+
+    input_typechar = 0;
 
     SDL_PumpEvents();
     while(SDL_PollEvent(&e))
     {
         if(e.type == SDL_TEXTINPUT)
-            textinputchar = e.text.text[0];
+            input_typechar = e.text.text[0];
         if(e.type == SDL_KEYDOWN)
         {
             switch(e.key.keysym.scancode)
             {
+            case SDL_SCANCODE_BACKSPACE:
+                input_typechar = '\b';
+                break;
+            case SDL_SCANCODE_UP:
+                input_typechar = TYPECHAR_UP;
+                break;
+            case SDL_SCANCODE_DOWN:
+                input_typechar = TYPECHAR_DOWN;
+                break;
             case SDL_SCANCODE_LEFT:
-                menuleft = true;
+                input_typechar = TYPECHAR_LEFT;
                 break;
             case SDL_SCANCODE_RIGHT:
-                menuright = true;
-                break;
-            case SDL_SCANCODE_BACKSPACE:
-                menubackspace = true; 
+                input_typechar = TYPECHAR_RIGHT;
                 break;
             case SDL_SCANCODE_TAB:
-                menutab = true;
+                input_typechar = '\t';
                 break;
-            case SDL_SCANCODE_SPACE:
-                menusel = true;
+            case SDL_SCANCODE_RETURN:
+            case SDL_SCANCODE_KP_ENTER:
+                if(!e.key.repeat)
+                    input_typechar = '\n';
+                break;
+            case SDL_SCANCODE_ESCAPE:
+                if(!e.key.repeat)
+                    input_typechar = TYPECHAR_ESC;
                 break;
             default:
             break;
@@ -123,7 +133,7 @@ void gatherinput(void)
     if(keystates[SDL_SCANCODE_D]) inputcmd.flags |= CMD_RIGHT;
     if(keystates[SDL_SCANCODE_RCTRL] || keystates[SDL_SCANCODE_RALT] || keystates[SDL_SCANCODE_RSHIFT]) inputcmd.flags |= CMD_FIRE;
     inputcmd.flags |= CMD_SPRINT;
-    if(keystates[SDL_SCANCODE_LSHIFT]) inputcmd.flags |= ~CMD_SPRINT;
+    if(keystates[SDL_SCANCODE_LSHIFT]) inputcmd.flags &= ~CMD_SPRINT;
 
     if(keystates[SDL_SCANCODE_1]) inputcmd.switchwpn = WEAPON_FIST;
     if(keystates[SDL_SCANCODE_2]) inputcmd.switchwpn = WEAPON_PIST;
@@ -171,7 +181,11 @@ static void display(float frametime, float curtime, float progtime)
     switch(curgs)
     {
     case CLGS_MAINMENU:
-        mainmenu_draw(progtime, menutab, menusel, menuleft, menuright, menubackspace);
+        mainmenu_draw();
+        menu_input(curmenu, progtime);
+        menu_draw(curmenu, progtime);
+        if(!curmenu && input_typechar && input_typechar != TYPECHAR_ESC)
+            mainmenu_open();
         break;
     case CLGS_CONNECTED:
         switch(roundphase)
@@ -311,6 +325,7 @@ int main()
     menu_init();
     intermission_init();
     ripple_init();
+    snd_findlumps();
 
     mus_init();
     mus_startlmp(wad_findlump("D_INTRO", true));

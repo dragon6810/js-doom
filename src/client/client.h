@@ -25,6 +25,5 @@ extern playercmd_t inputcmd;
 extern bool openleaderboard;
 
 extern clgamestate_e curgs, pendgs;
-extern char textinputchar;
 
 #endif

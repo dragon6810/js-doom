@@ -137,5 +137,6 @@ void snd_findlumps(void);
 
 void snd_queueedict(int sfxid, int edict);
 void snd_queuepos(int sfxid, float x, float y);
+void snd_playsoundlocal(int sfxid); // client only
 
 #endif
