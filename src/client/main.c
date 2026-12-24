@@ -165,7 +165,7 @@ void gatherinput(void)
         if(player.mobj)
             inputcmd.angle = mobjs[serverconn.edict].info.angle;
         turntime = 0;
-        inputcmd.switchwpn = 0;
+        inputcmd.switchwpn = WEAPON_NONE;
         openleaderboard = false;
     }
 
