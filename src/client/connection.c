@@ -15,6 +15,7 @@
 #include "mus.h"
 #include "net.h"
 #include "netchan.h"
+#include "options.h"
 #include "packets.h"
 #include "predict.h"
 #include "render.h"
@@ -695,6 +696,7 @@ static void* recvshake(void* buf, void* curpos, int len)
         {
             wad_load(wadname);
             snd_findlumps();
+            options_findlumps();
         }
     }
 

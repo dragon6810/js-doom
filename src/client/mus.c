@@ -7,9 +7,11 @@
 #include <string.h>
 #include <stdio.h>
 
-#include "clsnd.h"
-#include "wad.h"
 #include "../../Nuked-OPL3/opl3.h"
+
+#include "clsnd.h"
+#include "options.h"
+#include "wad.h"
 
 #define OPL_VOICES   18
 #define MUS_NCHANS   16
@@ -482,7 +484,7 @@ void mus_mixbuf(int32_t *lbuf, int32_t *rbuf, int n)
 
         OPL3_GenerateResampled(&chip, oplsamp);
 
-        lbuf[i] += oplsamp[0];
-        rbuf[i] += oplsamp[1];
+        lbuf[i] += oplsamp[0] * (float) options_musvol / VOLUME_MAX;
+        rbuf[i] += oplsamp[1] * (float) options_musvol / VOLUME_MAX;
     }
 }

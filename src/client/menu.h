@@ -10,6 +10,7 @@ typedef enum
     MENUEL_TEXTBOX,
     MENUEL_TEXT,
     MENUEL_PIC,
+    MENUEL_SLIDER,
 
     NUM_MENUEL
 } menuel_e;
@@ -42,6 +43,13 @@ typedef struct
 
 typedef struct
 {
+    int *value;
+    int max;
+    void (*onchange)(void); // can be NULL
+} menuel_slider_t;
+
+typedef struct
+{
     int x;
     int y; // centered
 
@@ -54,6 +62,7 @@ typedef struct
         menuel_textbox_t textbox;
         menuel_text_t text;
         menuel_pic_t pic;
+        menuel_slider_t slider;
     };
 } menuel_t;
 

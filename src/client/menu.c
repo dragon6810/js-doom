@@ -12,6 +12,8 @@
 
 lumpinfo_t *skullframes[NSKULLFRAMES] = {};
 lumpinfo_t *textboxbg[3] = {};
+lumpinfo_t *slidepic = NULL;
+lumpinfo_t *slidebg[3] = {};
 
 menu_t *curmenu = NULL;
 
@@ -21,6 +23,7 @@ static bool menu_isselectable(menuel_e el)
     {
     case MENUEL_BUTTON:
     case MENUEL_TEXTBOX:
+    case MENUEL_SLIDER:
         return true;
     default:
         return false;
@@ -43,6 +46,11 @@ void menu_init(void)
     textboxbg[0] = wad_findlump("M_LSLEFT", true);
     textboxbg[1] = wad_findlump("M_LSCNTR", true);
     textboxbg[2] = wad_findlump("M_LSRGHT", true);
+
+    slidepic = wad_findlump("M_THERMO", true);
+    slidebg[0] = wad_findlump("M_THERML", true);
+    slidebg[1] = wad_findlump("M_THERMM", true);
+    slidebg[2] = wad_findlump("M_THERMR", true);
 }
 
 static int menu_getbtnheight(menuel_button_t* btn)
@@ -80,6 +88,8 @@ static int menu_getelheight(menuel_t* menuel)
     case MENUEL_PIC:
         wad_cache(menuel->pic.lump);
         return menuel->pic.lump ? ((pic_t*) menuel->pic.lump->cache)->h : 0;
+    case MENUEL_SLIDER:
+        return 13;
     default:
         return 0;
     }
@@ -103,6 +113,9 @@ static int menu_getelleft(menuel_t* menuel)
     case MENUEL_PIC:
         wad_cache(menuel->pic.lump);
         w = menuel->pic.lump ? ((pic_t*) menuel->pic.lump->cache)->w : 0;
+        break;
+    case MENUEL_SLIDER:
+        w = 8 * (menuel->slider.max + 3);
         break;
     default:
         w = 0;
@@ -186,6 +199,39 @@ static void menu_drawel(menu_t* menu, float time, menuel_t* el)
         x = left + ((pic_t*) el->pic.lump->cache)->xoffs;
         y = top + ((pic_t*) el->pic.lump->cache)->yoffs;
         draw_scaledpic((pic_t*)el->pic.lump->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
+        break;
+    case MENUEL_SLIDER:
+        x = left;
+        if(slidebg[0])
+        {
+            wad_cache(slidebg[0]);
+            y = top + ((pic_t*) slidebg[0]->cache)->yoffs;
+            draw_scaledpic(slidebg[0]->cache, NULL, colormap->maps[0],
+                (x + ((pic_t*) slidebg[1]->cache)->xoffs) << FIXEDSHIFT, y << FIXEDSHIFT);
+        }
+        x += 8;
+        if(slidebg[1])
+        {
+            wad_cache(slidebg[1]);
+            y = top + ((pic_t*) slidebg[1]->cache)->yoffs;
+            for(i=0; i<el->slider.max+1; i++, x+=8)
+                draw_scaledpic(slidebg[1]->cache, NULL, colormap->maps[0], 
+                    (x + ((pic_t*) slidebg[1]->cache)->xoffs) << FIXEDSHIFT, y << FIXEDSHIFT);
+        }
+        if(slidebg[2])
+        {
+            wad_cache(slidebg[2]);
+            y = top + ((pic_t*) slidebg[2]->cache)->yoffs;
+            draw_scaledpic(slidebg[2]->cache, NULL, colormap->maps[0],
+                (x + ((pic_t*) slidebg[2]->cache)->xoffs) << FIXEDSHIFT, y << FIXEDSHIFT);
+        }
+        if(slidepic)
+        {
+            wad_cache(slidepic);
+            x = left + 8 + *el->slider.value * 8;
+            draw_scaledpic(slidepic->cache, NULL, colormap->maps[0],
+                (x + ((pic_t*) slidepic->cache)->xoffs) << FIXEDSHIFT, y << FIXEDSHIFT);
+        }
         break;
     default:
         break;
@@ -282,6 +328,28 @@ static void menu_textboxinput(menuel_t* el)
     }
 }
 
+static void menu_sliderinput(menuel_t* el)
+{
+    int val;
+
+    if(!el || el->type != MENUEL_SLIDER)
+        return;
+
+    val = *el->slider.value;
+    if(input_typechar == TYPECHAR_LEFT)
+        val--;
+    if(input_typechar == TYPECHAR_RIGHT)
+        val++;
+    val = CLAMP(val, 0, el->slider.max);
+    if(val == *el->slider.value)
+        return;
+
+    *el->slider.value = val;
+    snd_playsoundlocal(sfx_stnmov);
+    if(el->slider.onchange)
+        el->slider.onchange();
+}
+
 static void menu_movesel(menu_t* menu, int dir, float time)
 {
     int i;
@@ -342,4 +410,6 @@ void menu_input(menu_t* menu, float time)
 
     if(menu->selection >= 0 && menu->els[menu->selection].type == MENUEL_TEXTBOX)
         menu_textboxinput(&menu->els[menu->selection]);
+    if(menu->selection >= 0 && menu->els[menu->selection].type == MENUEL_SLIDER)
+        menu_sliderinput(&menu->els[menu->selection]);
 }

@@ -22,6 +22,7 @@
 #include "menu.h"
 #include "mus.h"
 #include "net.h"
+#include "options.h"
 #include "player.h"
 #include "predict.h"
 #include "rand.h"
@@ -343,6 +344,7 @@ int main()
     screen_setpal(palettes[0]);
     mainmenu_findlumps();
     gamemenu_findlumps();
+    options_findlumps();
     draw_init();
     menu_init();
     intermission_init();

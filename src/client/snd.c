@@ -10,6 +10,7 @@
 #include "doommath.h"
 #include "level.h"
 #include "mus.h"
+#include "options.h"
 #include "packets.h"
 #include "snd.h"
 #include "wad.h"
@@ -67,8 +68,8 @@ static void audiocallback(void *udata, uint8_t *stream, int len)
         for(s=0; s<n; s++)
         {
             if(ch->pos >= ch->nsamples) { ch->active = false; break; }
-            lbuf[s] += (int32_t)(ch->samples[ch->pos] * ch->leftvol);
-            rbuf[s] += (int32_t)(ch->samples[ch->pos] * ch->rightvol);
+            lbuf[s] += (int32_t)(ch->samples[ch->pos] * ch->leftvol * options_sfxvol / VOLUME_MAX);
+            rbuf[s] += (int32_t)(ch->samples[ch->pos] * ch->rightvol * options_sfxvol / VOLUME_MAX);
             ch->pos++;
         }
     }

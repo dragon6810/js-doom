@@ -9,6 +9,7 @@
 #include "connection.h"
 #include "draw.h"
 #include "menu.h"
+#include "options.h"
 #include "rand.h"
 #include "snd.h"
 #include "wad.h"
@@ -21,7 +22,7 @@ static menuel_t mainmenuels[] =
 {
     { .x = 160, .y = 40, .xalign = ALIGN_CENTER, .type = MENUEL_PIC, .pic.lump = NULL },
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = mainmenu_mainconncallback },
-    { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = NULL },
+    { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = options_open },
 };
 static menu_t mainmenu = { 3, &mainmenuels, NULL, false, false, 1, 0 };
 
