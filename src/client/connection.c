@@ -10,6 +10,7 @@
 #include "client.h"
 #include "clsnd.h"
 #include "level.h"
+#include "mainmenu.h"
 #include "menu.h"
 #include "mus.h"
 #include "net.h"
@@ -31,6 +32,7 @@ static void failconnection(const char* reason)
 {
     strncpy(connection_log, reason, CONNECTION_LOG_LEN - 1);
     connectionfailed = true;
+    mainmenu_failconn();
     serverconn.state = CLSTATE_DC;
 
     EM_ASM({disconnectFromGame();});

@@ -77,6 +77,9 @@ static int menu_getelheight(menuel_t* menuel)
         return 14;
     case MENUEL_TEXT:
         return draw_nlines(menuel->text.text, menuel->text.width) * LINEHEIGHT;
+    case MENUEL_PIC:
+        wad_cache(menuel->pic.lump);
+        return menuel->pic.lump ? ((pic_t*) menuel->pic.lump->cache)->h : 0;
     default:
         return 0;
     }
@@ -96,6 +99,10 @@ static int menu_getelleft(menuel_t* menuel)
         break;
     case MENUEL_TEXT:
         w = menuel->text.width;
+        break;
+    case MENUEL_PIC:
+        wad_cache(menuel->pic.lump);
+        w = menuel->pic.lump ? ((pic_t*) menuel->pic.lump->cache)->w : 0;
         break;
     default:
         w = 0;
@@ -172,6 +179,14 @@ static void menu_drawel(menu_t* menu, float time, menuel_t* el)
     case MENUEL_TEXT:
         draw_drawwrapped(el->text.text, el->xalign, el->x, el->text.width, el->y);
         break;
+    case MENUEL_PIC:
+        if(!el->pic.lump)
+            break;
+        wad_cache(el->pic.lump);
+        x = left + ((pic_t*) el->pic.lump->cache)->xoffs;
+        y = top + ((pic_t*) el->pic.lump->cache)->yoffs;
+        draw_scaledpic((pic_t*)el->pic.lump->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
+        break;
     default:
         break;
     }
@@ -206,6 +221,11 @@ void menu_draw(menu_t* menu, float time)
 
     if(!menu)
         return;
+
+    if(menu->darken)
+    {
+        draw_darkrect(0, 0, 320, 200, colormap->maps[16]);
+    }
 
     for(i=0; i<menu->nels; i++)
     {

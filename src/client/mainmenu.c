@@ -19,32 +19,36 @@ void mainmenu_connconncallback(void);
 lumpinfo_t *backgroundlump = NULL;
 static menuel_t mainmenuels[] = 
 {
+    { .x = 160, .y = 40, .xalign = ALIGN_CENTER, .type = MENUEL_PIC, .pic.lump = NULL },
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = mainmenu_mainconncallback },
     { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = NULL },
 };
-static menu_t mainmenu = { 2, &mainmenuels, NULL, false, 0, 0 };
+static menu_t mainmenu = { 3, &mainmenuels, NULL, false, false, 1, 0 };
 
 #define CONNADDR_MAX 24
 
 static char connaddr[CONNADDR_MAX+1] = "deadbird.software";
 static menuel_t connmenuels[] = 
 {
+    { .x = 160, .y = 40, .xalign = ALIGN_CENTER, .type = MENUEL_PIC, .pic.lump = NULL },
     { .x = 160, .y = 80, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = PLAYER_MAXNAME, .textbox.text = player.name },
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = CONNADDR_MAX, .textbox.text = connaddr },
     { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = mainmenu_connconncallback },
 };
-static menu_t connmenu = { 3, &connmenuels, &mainmenu, false, 0, 0};
+static menu_t connmenu = { 4, &connmenuels, &mainmenu, false, false, 1, 0};
 
 static menuel_t connectingels[] = 
 {
+    { .x = 160, .y = 40, .xalign = ALIGN_CENTER, .type = MENUEL_PIC, .pic.lump = NULL },
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_TEXT, .text.text = connection_log, .text.width = 240 },
 };
-static menu_t connecting = { 1, &connectingels, &connmenu, false, -1, 0 };
+static menu_t connecting = { 2, &connectingels, &connmenu, false, false, -1, 0 };
 
 void mainmenu_doconnect(const char* host, int port)
 {
     beginconnection();
     curmenu = &connecting;
+    connecting.lockescape = true;
     EM_ASM({connectToGame(UTF8ToString($0), $1);}, host, port);
 }
 
@@ -54,7 +58,7 @@ void mainmenu_connconncallback(void)
     int port;
     char addr[CONNADDR_MAX+1];
 
-    strcpy(addr, connmenu.els[1].textbox.text);
+    strcpy(addr, connaddr);
 
     port = 8080;
     colon = strchr(addr, ':');
@@ -81,10 +85,13 @@ void mainmenu_findlumps(void)
 {
     backgroundlump = wad_findlump("TITLEPIC", true);
 
-    mainmenuels[0].button.lump = wad_findlump("M_CGAME", true);
-    mainmenuels[1].button.lump = wad_findlump("M_OPTION", true);
+    mainmenuels[0].pic.lump = connmenuels[0].pic.lump = connectingels[0].pic.lump
+    = wad_findlump("M_DOOM", true);
 
-    connmenuels[2].button.lump = mainmenuels[0].button.lump;
+    mainmenuels[1].button.lump = wad_findlump("M_CGAME", true);
+    mainmenuels[2].button.lump = wad_findlump("M_OPTION", true);
+
+    connmenuels[3].button.lump = mainmenuels[1].button.lump;
 }
 
 void mainmenu_draw(void)
@@ -107,4 +114,10 @@ void mainmenu_open(void)
 {
     curmenu = &mainmenu;
     snd_playsoundlocal(sfx_swtchn);
+}
+
+void mainmenu_failconn(void)
+{
+    curmenu = &connecting;
+    connecting.lockescape = false;
 }

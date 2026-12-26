@@ -31,6 +31,7 @@ void draw_postcolumn(post_t* post, uint8_t* map, int x, int y1, int y2, fixed_t 
 void draw_transpostcolumn(post_t* post, uint8_t* trans, uint8_t* map, int x, int y1, int y2, fixed_t texmid, fixed_t iscale, fixed_t scale);
 void draw_texcolumn(uint8_t* col, uint8_t* map, int x, int y1, int y2, fixed_t texmid, fixed_t iscale, fixed_t scale);
 void draw_invertrect(int x1, int y1, int x2, int y2);
+void draw_darkrect(int x1, int y1, int x2, int y2, uint8_t* map);
 int draw_getcharwidth(char c);
 void draw_drawtext(int x, int y, const char* text, bool monospace);
 void draw_drawwrapped(char *text, align_e align, int xanchor, int width, int top);

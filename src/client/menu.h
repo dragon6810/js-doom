@@ -9,6 +9,7 @@ typedef enum
     MENUEL_BUTTON,
     MENUEL_TEXTBOX,
     MENUEL_TEXT,
+    MENUEL_PIC,
 
     NUM_MENUEL
 } menuel_e;
@@ -36,6 +37,11 @@ typedef struct
 
 typedef struct
 {
+    lumpinfo_t *lump;
+} menuel_pic_t;
+
+typedef struct
+{
     int x;
     int y; // centered
 
@@ -47,6 +53,7 @@ typedef struct
         menuel_button_t button;
         menuel_textbox_t textbox;
         menuel_text_t text;
+        menuel_pic_t pic;
     };
 } menuel_t;
 
@@ -57,6 +64,7 @@ typedef struct menu_s
 
     struct menu_s *parent;
     bool lockescape;
+    bool darken;
 
     int selection;
     float timeofselection;

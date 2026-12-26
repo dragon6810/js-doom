@@ -283,6 +283,8 @@ void wad_cache(lumpinfo_t* lump)
 {
     FILE *ptr;
 
+    if(!lump)
+        return;
     if(lump->cache)
         return;
 

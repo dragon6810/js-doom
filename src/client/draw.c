@@ -317,6 +317,40 @@ void draw_invertrect(int x1, int y1, int x2, int y2)
     }
 }
 
+void draw_darkrect(int x1, int y1, int x2, int y2, uint8_t* map)
+{
+    int x, y;
+    float scale;
+
+    scale = (float)screenheight / 200.0f;
+    x1 = (int)(x1 * scale);
+    y1 = (int)(y1 * scale);
+    x2 = (int)(x2 * scale);
+    y2 = (int)(y2 * scale);
+
+    if(x1 < 0)
+        x1 = 0;
+    if(y1 < 0)
+        y1 = 0;
+    if(x2 > drawscreen->w)
+        x2 = drawscreen->w;
+    if(y2 > drawscreen->h)
+        y2 = drawscreen->h;
+    
+    if(x1 >= x2)
+        return;
+    if(y1 >= y2)
+        return;
+
+    for(x=x1; x<x2; x++)
+    {
+        for(y=y1; y<y2; y++)
+        {
+            drawscreen->pixels[(y - drawscreen->y) * drawscreen->w + x]
+                = map[drawscreen->pixels[(y - drawscreen->y) * drawscreen->w + x]];
+        }
+    }
+}
 
 int draw_getcharwidth(char c)
 {

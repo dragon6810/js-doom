@@ -8,5 +8,6 @@ void mainmenu_findlumps(void);
 void mainmenu_draw(void);
 void mainmenu_init(void);
 void mainmenu_open(void);
+void mainmenu_failconn(void);
 
 #endif

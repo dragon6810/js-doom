@@ -6,15 +6,17 @@
 
 static menuel_t gamemenuels[] = 
 {
+    { .x = 160, .y = 40, .xalign = ALIGN_CENTER, .type = MENUEL_PIC, .pic.lump = NULL },
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = NULL },
     { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = leaveserver },
 };
-static menu_t gamemenu = { 2, &gamemenuels, NULL, false, 0, 0 };
+static menu_t gamemenu = { 3, &gamemenuels, NULL, false, true, 1, 0 };
 
 void gamemenu_findlumps(void)
 {
-    gamemenuels[0].button.lump = wad_findlump("M_OPTION", true);
-    gamemenuels[1].button.lump = wad_findlump("M_QUITG", true);
+    gamemenuels[0].pic.lump = wad_findlump("M_DOOM", true);
+    gamemenuels[1].button.lump = wad_findlump("M_OPTION", true);
+    gamemenuels[2].button.lump = wad_findlump("M_QUITG", true);
 }
 
 void gamemenu_open(void)
