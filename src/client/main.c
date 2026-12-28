@@ -11,6 +11,7 @@
 #include "anim.h"
 #include "clsnd.h"
 #include "connection.h"
+#include "console.h"
 #include "draw.h"
 #include "gamemenu.h"
 #include "hud.h"
@@ -129,6 +130,8 @@ void gatherinput(void)
             }
         }
     }
+    console_input();
+
     if(keystates[SDL_SCANCODE_W]) inputcmd.flags |= CMD_FORWARD;
     if(keystates[SDL_SCANCODE_S]) inputcmd.flags |= CMD_BACK;
     if(keystates[SDL_SCANCODE_A]) inputcmd.flags |= CMD_LEFT;
@@ -160,7 +163,7 @@ void gatherinput(void)
 
     openleaderboard = keystates[SDL_SCANCODE_TAB];
 
-    if(curmenu)
+    if(console_isopen() || curmenu)
     {
         inputcmd.flags = 0;
         if(player.mobj)
@@ -170,7 +173,7 @@ void gatherinput(void)
         openleaderboard = false;
     }
 
-    if(!curmenu && keystates[SDL_SCANCODE_SPACE])
+    if(!console_isopen() && !curmenu && keystates[SDL_SCANCODE_SPACE])
     {
         if(!uselastframe)
         {
@@ -194,10 +197,12 @@ static void display(float frametime, float curtime, float progtime)
     {
     case CLGS_MAINMENU:
         mainmenu_draw();
-        menu_input(curmenu, progtime);
+        if(!console_isopen())
+            menu_input(curmenu, progtime);
         menu_draw(curmenu, progtime);
         if(!curmenu && input_typechar && input_typechar != TYPECHAR_ESC)
             mainmenu_open();
+        console_draw();
         break;
     case CLGS_CONNECTED:
         switch(roundphase)
@@ -232,11 +237,13 @@ static void display(float frametime, float curtime, float progtime)
             if(openleaderboard)
                 leaderboard_draw();
             menu_draw(curmenu, progtime);
+            console_draw();
             stbar_draw();
             break;
         case PHASE_INTERMISSION:
             intermission_draw();
             menu_draw(curmenu, progtime);
+            console_draw();
             break;
         default:
             break;
@@ -247,7 +254,8 @@ static void display(float frametime, float curtime, float progtime)
             gamemenu_open();
             input_typechar = 0;
         }
-        menu_input(curmenu, progtime);
+        if(!console_isopen())
+            menu_input(curmenu, progtime);
 
         break;
     default:
@@ -282,6 +290,7 @@ void loop(void)
     think(frametime, progtime);
 
     screen_ticwipe(frametime);
+    console_tick(frametime);
     display(frametime, curtime, progtime);
 
     sendtoserver();

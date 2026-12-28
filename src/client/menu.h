@@ -2,6 +2,7 @@
 #define _MENU_H
 
 #include "draw.h"
+#include "textinput.h"
 #include "wad.h"
 
 typedef enum
@@ -22,13 +23,6 @@ typedef struct
 
     void (*callback)(void);
 } menuel_button_t;
-
-typedef struct
-{
-    int max;
-    char *text; // should be at least max + 1
-    int cursor;
-} menuel_textbox_t;
 
 typedef struct
 {
@@ -59,7 +53,7 @@ typedef struct
     union
     {
         menuel_button_t button;
-        menuel_textbox_t textbox;
+        textinput_t textbox;
         menuel_text_t text;
         menuel_pic_t pic;
         menuel_slider_t slider;

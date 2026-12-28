@@ -386,7 +386,7 @@ int draw_gettextwidth(const char* text)
     return w;
 }
 
-static void draw_drawtextn(int x, int y, const char* text, int len, bool monospace)
+void draw_drawtextn(int x, int y, const char* text, int len, bool monospace)
 {
     const char *c;
 

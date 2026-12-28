@@ -33,6 +33,7 @@ void draw_texcolumn(uint8_t* col, uint8_t* map, int x, int y1, int y2, fixed_t t
 void draw_invertrect(int x1, int y1, int x2, int y2);
 void draw_darkrect(int x1, int y1, int x2, int y2, uint8_t* map);
 int draw_getcharwidth(char c);
+void draw_drawtextn(int x, int y, const char* text, int len, bool monospace);
 void draw_drawtext(int x, int y, const char* text, bool monospace);
 void draw_drawwrapped(char *text, align_e align, int xanchor, int width, int top);
 int draw_gettextwidth(const char* text);

@@ -32,8 +32,8 @@ static char connaddr[CONNADDR_MAX+1] = "deadbird.software";
 static menuel_t connmenuels[] = 
 {
     { .x = 160, .y = 40, .xalign = ALIGN_CENTER, .type = MENUEL_PIC, .pic.lump = NULL },
-    { .x = 160, .y = 80, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = PLAYER_MAXNAME, .textbox.text = player.name },
-    { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = CONNADDR_MAX, .textbox.text = connaddr },
+    { .x = 160, .y = 80, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = PLAYER_MAXNAME, .textbox.text = player.name, .textbox.width = 25 },
+    { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = CONNADDR_MAX, .textbox.text = connaddr, .textbox.width = 25 },
     { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = mainmenu_connconncallback },
 };
 static menu_t connmenu = { 4, &connmenuels, &mainmenu, false, false, 1, 0};

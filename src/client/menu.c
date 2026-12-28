@@ -105,7 +105,7 @@ static int menu_getelleft(menuel_t* menuel)
         w = menu_getbtnwidth(&menuel->button);
         break;
     case MENUEL_TEXTBOX:
-        w = 8 * menuel->textbox.max;
+        w = 8 * menuel->textbox.width;
         break;
     case MENUEL_TEXT:
         w = menuel->text.width;
@@ -175,7 +175,7 @@ static void menu_drawel(menu_t* menu, float time, menuel_t* el)
         {
             wad_cache(textboxbg[1]);
             y = top + ((pic_t*) textboxbg[1]->cache)->yoffs;
-            for(i=0; i<el->textbox.max-1; i++, x+=8)
+            for(i=0; i<el->textbox.width-1; i++, x+=8)
                 draw_scaledpic(textboxbg[1]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
         }
         if(textboxbg[2])
@@ -185,9 +185,7 @@ static void menu_drawel(menu_t* menu, float time, menuel_t* el)
             draw_scaledpic(textboxbg[2]->cache, NULL, colormap->maps[0], x << FIXEDSHIFT, y << FIXEDSHIFT);
         }
 
-        draw_drawtext(left + 1, top + 4, el->textbox.text, true);
-        if(menu->selection == el - menu->els /* && ~((int) ((time - menu->timeofselection) * 2)) & 1*/)
-            menu_drawcursor(left + 1 + el->textbox.cursor * 8, top + 4, el->textbox.cursor < el->textbox.max ? 8 : 1, 7);
+        textinput_draw(&el->textbox, left + 1, top + 4, menu->selection == el - menu->els);
         break;
     case MENUEL_TEXT:
         draw_drawwrapped(el->text.text, el->xalign, el->x, el->text.width, el->y);
@@ -294,40 +292,6 @@ void menu_draw(menu_t* menu, float time)
     }
 }
 
-static void menu_textboxinput(menuel_t* el)
-{
-    char *text;
-    int len;
-    
-    text = el->textbox.text;
-
-    if(input_typechar == TYPECHAR_LEFT)
-        el->textbox.cursor--;
-    if(input_typechar == TYPECHAR_RIGHT)
-        el->textbox.cursor++;
-
-    len = strlen(text);
-    if(el->textbox.cursor < 0)
-        el->textbox.cursor = 0;
-    if(el->textbox.cursor > len)
-        el->textbox.cursor = len;
-
-    if(input_typechar == '\b' && el->textbox.cursor)
-    {
-        memmove(text + el->textbox.cursor - 1, text + el->textbox.cursor, len - el->textbox.cursor + 1);
-        el->textbox.cursor--;
-        len--;
-    }
-
-    // text holds max + 1 chars
-    if(input_typechar >= ' ' && len < el->textbox.max)
-    {
-        memmove(text + el->textbox.cursor + 1, text + el->textbox.cursor, len - el->textbox.cursor + 1);
-        text[el->textbox.cursor] = input_typechar;
-        el->textbox.cursor++;
-    }
-}
-
 static void menu_sliderinput(menuel_t* el)
 {
     int val;
@@ -409,7 +373,7 @@ void menu_input(menu_t* menu, float time)
     }
 
     if(menu->selection >= 0 && menu->els[menu->selection].type == MENUEL_TEXTBOX)
-        menu_textboxinput(&menu->els[menu->selection]);
+        textinput_input(&menu->els[menu->selection].textbox);
     if(menu->selection >= 0 && menu->els[menu->selection].type == MENUEL_SLIDER)
         menu_sliderinput(&menu->els[menu->selection]);
 }
