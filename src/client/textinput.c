@@ -31,7 +31,7 @@ void textinput_input(textinput_t* text)
     }
 
     // text holds max + 1 chars
-    if(input_typechar >= ' ' && len < text->max)
+    if(input_typechar >= ' ' && draw_candrawchar(input_typechar) && len < text->max)
     {
         memmove(textdata + text->cursor + 1, textdata + text->cursor, len - text->cursor + 1);
         textdata[text->cursor] = input_typechar;
@@ -48,6 +48,8 @@ void textinput_input(textinput_t* text)
         text->scroll = len - text->width;
     if(text->scroll < 0)
         text->scroll = 0;
+
+    input_typechar = 0;
 }
 
 void textinput_draw(textinput_t* text, int x, int y, bool showcursor)
@@ -63,4 +65,21 @@ void textinput_reset(textinput_t* text)
 {
     text->text[0] = 0;
     text->cursor = text->scroll = 0;
+}
+
+void textinput_toend(textinput_t* text)
+{
+    int len;
+
+    len = strlen(text->text);
+
+    text->cursor = len;
+    text->scroll = 0;
+    if(text->cursor - text->scroll > text->width)
+        text->scroll = text->cursor - text->width;
+
+    if(text->scroll > len - text->width)
+        text->scroll = len - text->width;
+    if(text->scroll < 0)
+        text->scroll = 0;
 }

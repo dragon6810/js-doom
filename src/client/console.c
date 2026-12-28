@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "command.h"
 #include "doommath.h"
 #include "draw.h"
 #include "input.h"
@@ -15,6 +16,7 @@
 #define CONSOLE_DROPSPEED 192 // pixels per second
 #define CONSOLE_CMDINPUTSIZE 48
 #define CONSOLE_CHARWIDTH ((320-1) / 8)
+#define CONSOLE_MAXHISTORY 64
 
 static fixed_t dropdown = 0;
 static int dropdowndir = 0;
@@ -24,6 +26,11 @@ static textinput_t cmdinput = { .text = cmdinputtext, .max = CONSOLE_CMDINPUTSIZ
 // rotating buffer thing
 static char cmdlog[CONSOLE_NLINES][CONSOLE_CHARWIDTH + 1] = {};
 static int cmdloghead = 0;
+// also rotating bugger
+static char history[CONSOLE_MAXHISTORY][CONSOLE_CMDINPUTSIZE + 1] = {};
+static int historyhead = 0;
+static int historyselection = -1; // -1 means youre just typing in a new cmd
+static char cmdcache[CONSOLE_CMDINPUTSIZE + 1] = {}; // stash your current input when your flipping through history
 
 bool console_isopen(void)
 {
@@ -44,13 +51,28 @@ static void console_submit(void)
     cmdlog[cmdloghead][0] = '>';
     cmdlog[cmdloghead][CONSOLE_CHARWIDTH] = 0;
     cmdloghead = (cmdloghead + 1) % CONSOLE_NLINES;
+
+    command_parse(cmdinput.text, 0);
+    if(command_output[0])
+    {
+        strncpy(cmdlog[cmdloghead], command_output, CONSOLE_CHARWIDTH);
+        cmdlog[cmdloghead][CONSOLE_CHARWIDTH] = 0;
+        cmdloghead = (cmdloghead + 1) % CONSOLE_NLINES;
+    }
+
+    strncpy(history[historyhead], cmdinput.text, CONSOLE_CMDINPUTSIZE + 1);
+    historyhead = (historyhead + 1) % CONSOLE_MAXHISTORY;
+
     textinput_reset(&cmdinput);
+
+    historyselection = -1;
 }
 
 void console_input(void)
 {
     if(input_typechar == '`')
     {
+        input_typechar = 0;
         console_open();
         return;
     }
@@ -60,6 +82,7 @@ void console_input(void)
     
     if(input_typechar == TYPECHAR_ESC)
     {
+        input_typechar = 0;
         dropdowndir = -1;
         return;
     }
@@ -70,8 +93,58 @@ void console_input(void)
     if(input_typechar == '\n')
     {
         input_typechar = 0;
-        console_submit();
+        if(cmdinput.text[0])
+            console_submit();
         return;
+    }
+
+    if(input_typechar == TYPECHAR_UP)
+    {
+        input_typechar = 0;
+        if(historyselection == -1)
+        {
+            if(!history[(historyhead-1+CONSOLE_MAXHISTORY)%CONSOLE_MAXHISTORY][0])
+                return;
+            strncpy(cmdcache, cmdinput.text, CONSOLE_CMDINPUTSIZE + 1);
+            historyselection = (historyhead-1+CONSOLE_MAXHISTORY)%CONSOLE_MAXHISTORY;
+            strncpy(cmdinput.text, history[historyselection], CONSOLE_CMDINPUTSIZE + 1);
+            textinput_toend(&cmdinput);
+            return;
+        }
+
+        historyselection--;
+        if(historyselection == historyhead - 1 || !history[(historyselection+CONSOLE_MAXHISTORY)%CONSOLE_MAXHISTORY][0])
+        {
+            historyselection++;
+            return;
+        }
+
+        historyselection = (historyselection + CONSOLE_MAXHISTORY) % CONSOLE_MAXHISTORY;
+        strncpy(cmdinput.text, history[historyselection], CONSOLE_CMDINPUTSIZE + 1);
+        textinput_toend(&cmdinput);
+
+        return;
+    }
+    if(input_typechar == TYPECHAR_DOWN)
+    {
+        input_typechar = 0;
+        if(historyselection == -1)
+            return;
+        
+        if(historyselection == (historyhead-1+CONSOLE_MAXHISTORY)%CONSOLE_MAXHISTORY)
+        {
+            strncpy(cmdinput.text, cmdcache, CONSOLE_CMDINPUTSIZE + 1);
+            textinput_toend(&cmdinput);
+            historyselection = -1;
+            return;
+        }
+
+        historyselection++;
+        historyselection = (historyselection + CONSOLE_MAXHISTORY) % CONSOLE_MAXHISTORY;
+        strncpy(cmdinput.text, history[historyselection], CONSOLE_CMDINPUTSIZE + 1);
+        textinput_toend(&cmdinput);
+
+        return;   
     }
     
     textinput_input(&cmdinput);
@@ -114,6 +187,8 @@ void console_draw(void)
         return;
 
     console_drawbg();
+    draw_darkrect(0, dropdown >> FIXEDSHIFT, 320, (dropdown >> FIXEDSHIFT) + 1, colormap->maps[24]);
+    draw_darkrect(0, (dropdown >> FIXEDSHIFT) + 1, 320, (dropdown >> FIXEDSHIFT) + 2, colormap->maps[14]);
 
     for(i=0; i<CONSOLE_NLINES; i++)
     {

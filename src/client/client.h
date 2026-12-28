@@ -26,4 +26,6 @@ extern bool openleaderboard;
 
 extern clgamestate_e curgs, pendgs;
 
+extern int framerate;
+
 #endif

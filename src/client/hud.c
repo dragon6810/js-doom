@@ -1,8 +1,11 @@
 #include "hud.h"
 
+#include "client.h"
 #include "draw.h"
 #include "menu.h"
 #include "round.h"
+
+float hud_showfps = 0;
 
 #define CROSSHAIR_THICKNESS 2
 #define CROSSHAIR_GAP 2
@@ -48,10 +51,21 @@ static void hud_drawcrosshair(void)
                     centerx + CROSSHAIR_GAP / 2 + CROSSHAIR_LENGTH - 1, centery + CROSSHAIR_THICKNESS / 2 - 1);
 }
 
+static void hud_drawfps(void)
+{
+    char text[9];
+
+    snprintf(text, 8, "%d fps", framerate);
+    draw_drawtext(1, 1, text, false);
+}
+
 void hud_draw(void)
 {
     drawscreen = &screens[SCR_LVL];
     
     hud_drawtimer();
     hud_drawcrosshair();
+
+    if(hud_showfps != 0)
+        hud_drawfps();
 }

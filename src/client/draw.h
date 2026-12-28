@@ -38,5 +38,6 @@ void draw_drawtext(int x, int y, const char* text, bool monospace);
 void draw_drawwrapped(char *text, align_e align, int xanchor, int width, int top);
 int draw_gettextwidth(const char* text);
 int draw_nlines(const char* text, int width);
+bool draw_candrawchar(char c);
 
 #endif

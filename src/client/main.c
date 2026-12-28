@@ -46,6 +46,8 @@ float starttime;
 double lastframetime, lastfpscheck;
 int fpsframes;
 
+int framerate = 0;
+
 bool sendinputs;
 playercmd_t inputcmd;
 
@@ -279,7 +281,7 @@ void loop(void)
 
     if(curtime - lastfpscheck > 1000)
     {
-        printf("%d fps\n", fpsframes);
+        framerate = fpsframes;
         fpsframes = 0;
         lastfpscheck = curtime;
     }

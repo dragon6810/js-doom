@@ -67,6 +67,9 @@ void draw_init(void)
         snprintf(name, 9, "STCFN%03d", i);
         textlumps[i] = wad_findlump(name, false);
     }
+
+    textlumps['|'] = textlumps['y'];
+    textlumps['y'] = NULL;
 }
 
 void draw_rect(uint8_t col, int x, int y, int w, int h)
@@ -508,4 +511,12 @@ void draw_drawwrapped(char *text, align_e align, int xanchor, int width, int top
 int draw_nlines(const char* text, int width)
 {
     return draw_gettextlines(text, width);
+}
+
+bool draw_candrawchar(char c)
+{
+    if(c >= 'a' && c <= 'z' && !textlumps[c])
+        c = toupper(c);
+
+    return c == ' ' || c == '\n' || textlumps[c] != NULL;
 }

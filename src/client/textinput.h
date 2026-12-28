@@ -15,5 +15,6 @@ typedef struct
 void textinput_input(textinput_t* text);
 void textinput_draw(textinput_t* text, int x, int y, bool showcursor);
 void textinput_reset(textinput_t* text);
+void textinput_toend(textinput_t* text);
 
 #endif
