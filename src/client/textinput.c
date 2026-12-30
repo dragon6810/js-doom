@@ -49,7 +49,7 @@ void textinput_input(textinput_t* text)
     if(text->scroll < 0)
         text->scroll = 0;
 
-    input_typechar = 0;
+    input_consume();
 }
 
 void textinput_draw(textinput_t* text, int x, int y, bool showcursor)

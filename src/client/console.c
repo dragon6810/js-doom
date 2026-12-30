@@ -72,7 +72,7 @@ void console_input(void)
 {
     if(input_typechar == '`')
     {
-        input_typechar = 0;
+        input_consume();
         console_open();
         return;
     }
@@ -82,7 +82,7 @@ void console_input(void)
     
     if(input_typechar == TYPECHAR_ESC)
     {
-        input_typechar = 0;
+        input_consume();
         dropdowndir = -1;
         return;
     }
@@ -92,7 +92,7 @@ void console_input(void)
 
     if(input_typechar == '\n')
     {
-        input_typechar = 0;
+        input_consume();
         if(cmdinput.text[0])
             console_submit();
         return;
@@ -100,7 +100,7 @@ void console_input(void)
 
     if(input_typechar == TYPECHAR_UP)
     {
-        input_typechar = 0;
+        input_consume();
         if(historyselection == -1)
         {
             if(!history[(historyhead-1+CONSOLE_MAXHISTORY)%CONSOLE_MAXHISTORY][0])
@@ -127,7 +127,7 @@ void console_input(void)
     }
     if(input_typechar == TYPECHAR_DOWN)
     {
-        input_typechar = 0;
+        input_consume();
         if(historyselection == -1)
             return;
         

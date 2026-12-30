@@ -82,62 +82,16 @@ float turntime = 0;
 
 void gatherinput(void)
 {
-    SDL_Event e;
     angle_t turnspeed;
 
     sendinputs = true;
     inputcmd.flags = 0;
     inputcmd.switchwpn = WEAPON_NONE;
 
-    input_typechar = 0;
-
-    SDL_PumpEvents();
-    while(SDL_PollEvent(&e))
-    {
-        if(e.type == SDL_TEXTINPUT)
-            input_typechar = e.text.text[0];
-        if(e.type == SDL_KEYDOWN)
-        {
-            switch(e.key.keysym.scancode)
-            {
-            case SDL_SCANCODE_BACKSPACE:
-                input_typechar = '\b';
-                break;
-            case SDL_SCANCODE_UP:
-                input_typechar = TYPECHAR_UP;
-                break;
-            case SDL_SCANCODE_DOWN:
-                input_typechar = TYPECHAR_DOWN;
-                break;
-            case SDL_SCANCODE_LEFT:
-                input_typechar = TYPECHAR_LEFT;
-                break;
-            case SDL_SCANCODE_RIGHT:
-                input_typechar = TYPECHAR_RIGHT;
-                break;
-            case SDL_SCANCODE_TAB:
-                input_typechar = '\t';
-                break;
-            case SDL_SCANCODE_RETURN:
-            case SDL_SCANCODE_KP_ENTER:
-                if(!e.key.repeat)
-                    input_typechar = '\n';
-                break;
-            case SDL_SCANCODE_ESCAPE:
-                if(!e.key.repeat)
-                    input_typechar = TYPECHAR_ESC;
-                break;
-            default:
-            break;
-            }
-        }
-    }
-    console_input();
-
-    if(keystates[SDL_SCANCODE_W]) inputcmd.flags |= CMD_FORWARD;
-    if(keystates[SDL_SCANCODE_S]) inputcmd.flags |= CMD_BACK;
-    if(keystates[SDL_SCANCODE_A]) inputcmd.flags |= CMD_LEFT;
-    if(keystates[SDL_SCANCODE_D]) inputcmd.flags |= CMD_RIGHT;
+    if(input_forward != 0) inputcmd.flags |= CMD_FORWARD;
+    if(input_back != 0) inputcmd.flags |= CMD_BACK;
+    if(input_left != 0) inputcmd.flags |= CMD_LEFT;
+    if(input_right != 0) inputcmd.flags |= CMD_RIGHT;
     if(keystates[SDL_SCANCODE_RCTRL] || keystates[SDL_SCANCODE_RALT] || keystates[SDL_SCANCODE_RSHIFT]) inputcmd.flags |= CMD_FIRE;
     inputcmd.flags |= CMD_SPRINT;
     if(keystates[SDL_SCANCODE_LSHIFT]) inputcmd.flags &= ~CMD_SPRINT;
@@ -195,12 +149,24 @@ void gatherinput(void)
 
 static void display(float frametime, float curtime, float progtime)
 {
+    input_poll();
+    console_input();
+
+    if(!console_isopen())
+        menu_input(curmenu, progtime);
+    
+    if(curgs == CLGS_CONNECTED && !curmenu && input_typechar == TYPECHAR_ESC)
+    {
+        gamemenu_open();
+        input_consume();
+    }
+    
+    input_runbinds();
+
     switch(curgs)
     {
     case CLGS_MAINMENU:
         mainmenu_draw();
-        if(!console_isopen())
-            menu_input(curmenu, progtime);
         menu_draw(curmenu, progtime);
         if(!curmenu && input_typechar && input_typechar != TYPECHAR_ESC)
             mainmenu_open();
@@ -250,14 +216,6 @@ static void display(float frametime, float curtime, float progtime)
         default:
             break;
         }
-
-        if(!curmenu && input_typechar == TYPECHAR_ESC)
-        {
-            gamemenu_open();
-            input_typechar = 0;
-        }
-        if(!console_isopen())
-            menu_input(curmenu, progtime);
 
         break;
     default:
@@ -370,6 +328,7 @@ int main()
     screen_initscreens();
 
     keystates = SDL_GetKeyboardState(NULL);
+    input_init();
 
     emscripten_set_main_loop(loop, 0, 1);
 

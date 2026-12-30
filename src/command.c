@@ -20,6 +20,13 @@ static void command_parseargs(int argc, const char** argv, int permission)
     if(!argc)
         return;
 
+    if(argc == 1 && (argv[0][0] == '+' || argv[0][0] == '-'))
+    {
+        argv[1] = argv[0][0] == '+' ? "1" : "0";
+        argv[0]++;
+        argc = 2;
+    }
+
     for(i=0; i<command_ncvar; i++)
     {
         if(strcmp(argv[0], cvars[i].name))
@@ -59,6 +66,22 @@ static void command_parseargs(int argc, const char** argv, int permission)
         command_retcode = CMD_SUCCESS;
         sprintf(command_output, "%s = %f", cvars[i].name, *cvars[i].value);
         return;
+    }
+
+    for(i=0; i<command_nccmd; i++)
+    {
+        if(strcmp(argv[0], ccmds[i].name))
+            continue;
+        
+        if(permission < ccmds[i].permission)
+        {
+            command_retcode = CMD_PERMISSION;
+            sprintf(command_output, "this command requires higher permission");
+            return;
+        }
+
+        if(ccmds[i].callback)
+            ccmds[i].callback(argc, argv);
     }
 }
 

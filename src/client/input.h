@@ -1,12 +1,39 @@
 #ifndef _INPUT_H
 #define _INPUT_H
 
+#include <stdbool.h>
+
+#include <SDL.h>
+
 #define TYPECHAR_UP    1
 #define TYPECHAR_DOWN  2
 #define TYPECHAR_LEFT  3
 #define TYPECHAR_RIGHT 4
 #define TYPECHAR_ESC   5
 
+#define KEY_MOUSE1 SDL_NUM_SCANCODES
+#define KEY_MOUSE2 (SDL_NUM_SCANCODES + 1)
+#define KEY_MOUSE3 (SDL_NUM_SCANCODES + 2)
+#define NUM_KEYS (SDL_NUM_SCANCODES + 3)
+
+typedef int input_button_e;
+
 extern char input_typechar;
+extern bool input_buttonsdown[NUM_KEYS];
+
+extern float input_forward;
+extern float input_back;
+extern float input_left;
+extern float input_right;
+
+void input_init(void);
+void input_poll(void);
+void input_consume(void);
+bool input_bind(input_button_e action, const char* cmd);
+bool input_unbind(input_button_e action);
+void input_runbinds(void);
+
+void input_bindcmd(int argc, char** argv);
+void input_unbindcmd(int argc, char** argv);
 
 #endif
