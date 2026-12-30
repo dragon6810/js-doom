@@ -54,6 +54,9 @@ typedef struct visthing_s
     fixed_t scale;
     int x;
     int y;
+    fixed_t texmid;
+    float worldx, worldy;
+    float worldbottom, worldtop;
     mc_e color;
     bool shadow;
 
@@ -67,6 +70,7 @@ typedef struct
     seg_t *seg;
     int16_t *bottom, *top; // both NULL, solid wall. one null, top or bottom wall
     int16_t *maskeds;
+    float silheight; // top only clips things that reach above this, bottom below
     fixed_t scale1, scale2;
     fixed_t scalestep;
     int x1, x2;
@@ -224,7 +228,7 @@ angle_t render_ytoangle(int y)
     return ANGATAN(tangent);
 }
 
-void render_maskedseg(drawseg_t* seg, int x1, int x2, fixed_t maxscale)
+void render_maskedseg(drawseg_t* seg, int x1, int x2)
 {
     int x;
 
@@ -276,11 +280,12 @@ void render_maskedseg(drawseg_t* seg, int x1, int x2, fixed_t maxscale)
     {
         if(seg->maskeds[x - seg->x1] == INT16_MAX)
             continue;
-        if(maxscale > 0 && scale >= maxscale)
-            continue;
         
         lightindex = CLAMP(FIXEDTOFLOAT(scale) * 16 * 320.0 / screenwidth, 0, SCALEBANDS - 1);
-        map = scalemap[baselight][lightindex];
+        if(forcecolormap >= 0)
+            map = colormap->maps[forcecolormap];
+        else
+            map = scalemap[baselight][lightindex];
 
         iscale = 0xFFFFFFFFu / (uint32_t) scale + 1;
 
@@ -301,12 +306,22 @@ void render_maskedseg(drawseg_t* seg, int x1, int x2, fixed_t maxscale)
     }
 }
 
+static bool render_infrontofseg(visthing_t* thing, seg_t* seg)
+{
+    float dx, dy;
+
+    dx = thing->worldx - seg->v1->x;
+    dy = thing->worldy - seg->v1->y;
+
+    return dx * (seg->v2->y - seg->v1->y) - (seg->v2->x - seg->v1->x) * dy >= 0;
+}
+
 void render_clipthing(visthing_t* visthing, int w, int thingx)
 {
     int x;
     drawseg_t *drawseg;
 
-    fixed_t farthest, closest, scale;
+    fixed_t farthest, closest;
     int x1, x2;
 
     for(drawseg=&drawsegs[ndrawsegs-1]; drawseg>=drawsegs; drawseg--)
@@ -320,18 +335,23 @@ void render_clipthing(visthing_t* visthing, int w, int thingx)
         if(x1 > x2)
             continue;
 
-        if(farthest < visthing->scale && drawseg->maskeds)
-            render_maskedseg(drawseg, x1, x2, visthing->scale);
+        if(closest < visthing->scale
+        || (farthest < visthing->scale && render_infrontofseg(visthing, drawseg->seg)))
+        {
+            if(drawseg->maskeds)
+                render_maskedseg(drawseg, x1, x2);
+            continue;
+        }
 
-        if(closest <= visthing->scale || drawseg->maskeds)
+        if(drawseg->maskeds)
+            continue;
+        if(drawseg->top && visthing->worldtop <= drawseg->silheight)
+            continue;
+        if(drawseg->bottom && visthing->worldbottom >= drawseg->silheight)
             continue;
 
-        scale = drawseg->scale1 + fixedmul((x1 - drawseg->x1) << FIXEDSHIFT, drawseg->scalestep);
-        for(x=x1; x<=x2; x++, scale+=drawseg->scalestep)
+        for(x=x1; x<=x2; x++)
         {
-            if(scale <= visthing->scale)
-                continue;
-
             if(!drawseg->top && !drawseg->bottom)
             {
                 visthingtop[x] = screens[SCR_LVL].h;
@@ -368,7 +388,7 @@ void render_drawthing(visthing_t* thing)
         return;
 
     iscale = 0xFFFFFFFFu / (uint32_t) thing->scale + 1;
-    texmid = fixedmul(FLOATTOFIXED(halfy) - (thing->y << FIXEDSHIFT), iscale);
+    texmid = thing->texmid;
 
     for(x=MAX(thing->x, 0); x<thing->x+w&&x<screenwidth; x++)
     {
@@ -401,7 +421,7 @@ void render_drawthing(visthing_t* thing)
     for(; x<thing->x+w&&x<screenwidth; x++, s+=sstep)
     {
         y1 = MAX(thing->y, visthingtop[x]);
-        y2 = MIN(thing->y + h - 1, visthingbottom[x]);
+        y2 = MIN(thing->y + h, visthingbottom[x]);
         if(y1 > y2)
             continue;
         
@@ -425,6 +445,7 @@ void render_drawthing(visthing_t* thing)
             visthingtop[x] = 0;
             visthingbottom[x] = screens[SCR_LVL].h-1;
         }
+        thing->worldtop += 8;
         render_clipthing(thing, w, x1);
 
         sstep = iscale;
@@ -559,7 +580,7 @@ void render_drawthings(void)
     {
         if(!drawseg->maskeds)
             continue;
-        render_maskedseg(drawseg, drawseg->x1, drawseg->x2, 0);
+        render_maskedseg(drawseg, drawseg->x1, drawseg->x2);
     }
 }
 
@@ -820,6 +841,21 @@ static fixed_t render_calcscale(angle_t angle, angle_t normal, fixed_t dist)
     return scale;
 }
 
+static bool render_issolid(seg_t* seg)
+{
+    sector_t *front, *back;
+
+    if(!seg->backside)
+        return true;
+
+    front = seg->frontside->sector;
+    back = seg->backside->sector;
+
+    return back->ceilheight <= front->floorheight
+        || back->floorheight >= front->ceilheight
+        || back->ceilheight <= back->floorheight;
+}
+
 void render_segrange(int x1, int x2, seg_t* seg)
 {
     int i, j;
@@ -836,7 +872,9 @@ void render_segrange(int x1, int x2, seg_t* seg)
     int pxtop, pxbottom;
     fixed_t ftop, fbottom;
     int mods, modt;
-    bool drawceil, drawfloor, drawtop, drawbottom, drewtop, drewbottom;
+    bool drawceil, drawfloor, drawtop, drawbottom, solid;
+    bool cliptop, clipbottom;
+    float topsil, bottomsil;
     visplane_t *floorplane, *ceilplane;
     drawseg_t *drawseg, *maskedseg;
     uint8_t *column;
@@ -905,7 +943,7 @@ void render_segrange(int x1, int x2, seg_t* seg)
         tsilheight = fixedmul(worldtop - portaltop, scale1);
         tsilstep = fixedmul(worldtop - portaltop, scalestep);
 
-        if(seg->line->flags & LINEDEF_UPPERUNPEG)
+        if(seg->line->flags & LINEDEF_UPPERUNPEG || !uppertex)
             toptexmid = 0;
         else
             toptexmid = (uppertex->h << FIXEDSHIFT) - (worldtop - portaltop);
@@ -923,7 +961,7 @@ void render_segrange(int x1, int x2, seg_t* seg)
         bottexmid += portalbottom - viewzfrac + FLOATTOFIXED(seg->frontside->yoffs);
     }
 
-    if(seg->line->flags & LINEDEF_LOWERUNPEG)
+    if(seg->line->flags & LINEDEF_LOWERUNPEG && midtex)
         midtexmid = (midtex->h << FIXEDSHIFT) - (portaltop - portalbottom);
     else
         midtexmid = 0;
@@ -997,14 +1035,12 @@ void render_segrange(int x1, int x2, seg_t* seg)
         floorplane = render_splitplane(floorplane, x1, x2);
     }
 
-    maskedseg = NULL;
-    if(seg->backside && midtex)
-    {
-        if(ndrawsegs >= MAX_DRAWSEG)
-            return;
-        if(clipend + (x2 + 1 - x1) * 3 >= clipbuff + clipbuffsize)
-            return;
+    solid = render_issolid(seg);
 
+    maskedseg = NULL;
+    if(seg->backside && midtex && ndrawsegs < MAX_DRAWSEG
+    && clipend + (x2 + 1 - x1) * 3 < clipbuff + clipbuffsize)
+    {
         maskedseg = &drawsegs[ndrawsegs++];
 
         maskedseg->seg = seg;
@@ -1020,13 +1056,15 @@ void render_segrange(int x1, int x2, seg_t* seg)
         clipend += x2 + 1 - x1;
         maskedseg->maskeds = clipend;
         clipend += x2 + 1 - x1;
+
+        for(x=0; x<=x2-x1; x++)
+            maskedseg->maskeds[x] = INT16_MAX;
     }
 
     sbase = seg->frontside->xoffs + seg->offset;
     if(seg->line->special == 48)
         sbase += curprogtime * 35.0;
 
-    drewtop = drewbottom = false;
     for(x=x1; x<=x2; x++, top+=topstep, midheight+=midhstep, scale+=scalestep)
     {
         iscale = 0xFFFFFFFFu / (uint32_t) scale + 1;
@@ -1044,6 +1082,8 @@ void render_segrange(int x1, int x2, seg_t* seg)
         {
             pltop = topclips[x] + 1;
             plbot = top >> FIXEDSHIFT;
+            if(solid && drawtop && !uppertex)
+                plbot = (top + tsilheight) >> FIXEDSHIFT;
 
             if(plbot >= bottomclips[x])
                 plbot = bottomclips[x] - 1;
@@ -1060,6 +1100,8 @@ void render_segrange(int x1, int x2, seg_t* seg)
         if(floorplane)
         {
             pltop = ((top + tsilheight + midheight + bsilheight) >> FIXEDSHIFT) + 1;
+            if(solid && drawbottom && !lowertex)
+                pltop = ((top + tsilheight + midheight) >> FIXEDSHIFT) + 1;
             plbot = bottomclips[x] - 1;
 
             if(pltop <= topclips[x])
@@ -1087,19 +1129,10 @@ void render_segrange(int x1, int x2, seg_t* seg)
             if(pxbottom >= bottomclips[x])
                 pxbottom = bottomclips[x] - 1;
 
-            if(!drawtop)
-            {
-                if(drawceil)
-                    topclips[x] = pxtop - 1;
-                drewtop = seg->backside != NULL;
-            }
-
-            if(!drawbottom) 
-            {
-                if(drawfloor)
-                    bottomclips[x] = pxbottom + 1;
-                drewbottom = seg->backside != NULL;
-            }
+            if(!drawtop && drawceil)
+                topclips[x] = pxtop - 1;
+            if(!drawbottom && drawfloor)
+                bottomclips[x] = pxbottom + 1;
 
             if(!seg->backside)
             {
@@ -1112,14 +1145,14 @@ void render_segrange(int x1, int x2, seg_t* seg)
                     draw_texcolumn(column, map, x, pxtop, pxbottom, midtexmid, iscale, scale);
                 }
             }
-            else if(pxtop <= pxbottom && midtex)
+            else if(pxtop <= pxbottom && maskedseg)
                 maskedseg->maskeds[x - x1] = s;
         }
 
         if(drawtop)
         {
             ftop = top;
-            fbottom = top + tsilheight;
+            fbottom = uppertex ? top + tsilheight : top;
 
             pxtop = (ftop >> FIXEDSHIFT) + 1;
             pxbottom = fbottom >> FIXEDSHIFT;
@@ -1130,10 +1163,7 @@ void render_segrange(int x1, int x2, seg_t* seg)
                 pxbottom = bottomclips[x] - 1;
 
             if(pxbottom > topclips[x])
-            {
                 topclips[x] = pxbottom;
-                drewtop = true;
-            }
 
             if(pxtop <= pxbottom && uppertex)
             {
@@ -1144,8 +1174,8 @@ void render_segrange(int x1, int x2, seg_t* seg)
 
         if(drawbottom)
         {
-            ftop = top + tsilheight + midheight;
-            fbottom = ftop + bsilheight;
+            fbottom = top + tsilheight + midheight + bsilheight;
+            ftop = lowertex ? fbottom - bsilheight : fbottom;
 
             pxtop = (ftop >> FIXEDSHIFT) + 1;
             pxbottom = fbottom >> FIXEDSHIFT;
@@ -1156,10 +1186,7 @@ void render_segrange(int x1, int x2, seg_t* seg)
                 pxbottom = bottomclips[x] - 1;
             
             if(pxtop < bottomclips[x])
-            {
                 bottomclips[x] = pxtop;
-                drewbottom = true;
-            }
 
             if(pxtop <= pxbottom)
             {
@@ -1177,7 +1204,13 @@ void render_segrange(int x1, int x2, seg_t* seg)
             bsilheight += bsilstep;
     }
 
-    if(!seg->backside || seg->backside->sector->floorheight == seg->backside->sector->ceilheight)
+    if(maskedseg)
+    {
+        memcpy(maskedseg->top, topclips + x1, (x2 + 1 - x1) * sizeof(int16_t));
+        memcpy(maskedseg->bottom, bottomclips + x1, (x2 + 1 - x1) * sizeof(int16_t));
+    }
+
+    if(solid)
     {
         if(ndrawsegs >= MAX_DRAWSEG)
             return;
@@ -1191,9 +1224,25 @@ void render_segrange(int x1, int x2, seg_t* seg)
         drawseg->scale2 = scale2;
         drawseg->scalestep = scalestep;
         drawseg->top = drawseg->bottom = drawseg->maskeds = NULL;
+        return;
     }
 
-    if(drewtop)
+    cliptop = clipbottom = true;
+    if(seg->frontside->sector->ceilheight < seg->backside->sector->ceilheight)
+        topsil = seg->frontside->sector->ceilheight;
+    else if(seg->backside->sector->ceilheight < viewz)
+        topsil = -INFINITY;
+    else
+        cliptop = false;
+
+    if(seg->frontside->sector->floorheight > seg->backside->sector->floorheight)
+        bottomsil = seg->frontside->sector->floorheight;
+    else if(seg->backside->sector->floorheight > viewz)
+        bottomsil = INFINITY;
+    else
+        clipbottom = false;
+
+    if(cliptop)
     {
         if(ndrawsegs >= MAX_DRAWSEG)
             return;
@@ -1209,13 +1258,14 @@ void render_segrange(int x1, int x2, seg_t* seg)
         drawseg->scale2 = scale2;
         drawseg->scalestep = scalestep;
         drawseg->bottom = drawseg->maskeds = NULL;
+        drawseg->silheight = topsil;
         drawseg->top = clipend;
         clipend += x2 + 1 - x1;
 
         memcpy(drawseg->top, topclips + x1, (x2 + 1 - x1) * sizeof(int16_t));
     }
 
-    if(drewbottom)
+    if(clipbottom)
     {
         if(ndrawsegs >= MAX_DRAWSEG)
             return;
@@ -1231,17 +1281,13 @@ void render_segrange(int x1, int x2, seg_t* seg)
         drawseg->scale2 = scale2;
         drawseg->scalestep = scalestep;
         drawseg->top = drawseg->maskeds = NULL;
+        drawseg->silheight = bottomsil;
         drawseg->bottom = clipend;
         clipend += x2 + 1 - x1;
 
         memcpy(drawseg->bottom, bottomclips + x1, (x2 + 1 - x1) * sizeof(int16_t));
     }
 
-    if(maskedseg)
-    {
-        memcpy(maskedseg->top, topclips + x1, (x2 + 1 - x1) * sizeof(int16_t));
-        memcpy(maskedseg->bottom, bottomclips + x1, (x2 + 1 - x1) * sizeof(int16_t));
-    }
 }
 
 void render_clipandaddseg(int x1, int x2, seg_t *seg)
@@ -1346,13 +1392,8 @@ void render_seg(seg_t* seg)
     if(x1 > x2)
         return;
 
-    // solid wall
-    if(!seg->backside)
-        return render_clipandaddseg(x1, x2, seg);
-
-    // closed door
-    if(seg->backside->sector->ceilheight <= seg->frontside->sector->floorheight
-    || seg->backside->sector->floorheight >= seg->frontside->sector->ceilheight)
+    // solid wall or closed door
+    if(render_issolid(seg))
         return render_clipandaddseg(x1, x2, seg);
 
     // no new visplanes or walls need to be drawn, skip
@@ -1463,6 +1504,11 @@ bool render_visthinginfo(object_t* mobj, visthing_t* visthing)
 
     visthing->x = x;
     visthing->y = y;
+    visthing->texmid = dz + (pic->yoffs << FIXEDSHIFT);
+    visthing->worldx = mobj->info.x;
+    visthing->worldy = mobj->info.y;
+    visthing->worldbottom = mobj->info.z;
+    visthing->worldtop = mobj->info.z + pic->yoffs;
 
     visthing->color = mobj->info.color;
 
