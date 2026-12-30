@@ -74,6 +74,7 @@ void console_input(void)
     {
         input_consume();
         console_open();
+        input_releaseall();
         return;
     }
 
@@ -88,7 +89,10 @@ void console_input(void)
     }
 
     if(dropdown != CONSOLE_HEIGHT << FIXEDSHIFT)
+    {
+        input_consume();
         return;
+    }
 
     if(input_typechar == '\n')
     {
@@ -148,6 +152,7 @@ void console_input(void)
     }
     
     textinput_input(&cmdinput);
+    input_consume();
 }
 
 static void console_drawbg(void)

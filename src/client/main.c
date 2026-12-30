@@ -56,109 +56,22 @@ boardinfo_t leaderboard[MAX_CLIENT] = {};
 
 clgamestate_e curgs = CLGS_MAINMENU, pendgs = CLGS_NONE;
 
-void douse(void)
-{
-    netbuf_t netbuf;
-
-    netbuf_init(&netbuf);
-    netbuf_writeu8(&netbuf, CSV_USE);
-    netchan_queue(&serverconn.chan, &netbuf);
-    netbuf_free(&netbuf);
-}
-
-void dorespawn(void)
-{
-    netbuf_t netbuf;
-
-    netbuf_init(&netbuf);
-    netbuf_writeu8(&netbuf, CSV_RESPAWN);
-    netchan_queue(&serverconn.chan, &netbuf);
-    netbuf_free(&netbuf);
-}
-
-bool uselastframe = false;
-bool openleaderboard = false;
-float turntime = 0;
-
-void gatherinput(void)
-{
-    angle_t turnspeed;
-
-    sendinputs = true;
-    inputcmd.flags = 0;
-    inputcmd.switchwpn = WEAPON_NONE;
-
-    if(input_forward != 0) inputcmd.flags |= CMD_FORWARD;
-    if(input_back != 0) inputcmd.flags |= CMD_BACK;
-    if(input_left != 0) inputcmd.flags |= CMD_LEFT;
-    if(input_right != 0) inputcmd.flags |= CMD_RIGHT;
-    if(keystates[SDL_SCANCODE_RCTRL] || keystates[SDL_SCANCODE_RALT] || keystates[SDL_SCANCODE_RSHIFT]) inputcmd.flags |= CMD_FIRE;
-    inputcmd.flags |= CMD_SPRINT;
-    if(keystates[SDL_SCANCODE_LSHIFT]) inputcmd.flags &= ~CMD_SPRINT;
-
-    if(keystates[SDL_SCANCODE_1]) inputcmd.switchwpn = WEAPON_FIST;
-    if(keystates[SDL_SCANCODE_2]) inputcmd.switchwpn = WEAPON_PIST;
-    if(keystates[SDL_SCANCODE_3]) inputcmd.switchwpn = WEAPON_SHOT;
-    if(keystates[SDL_SCANCODE_4]) inputcmd.switchwpn = WEAPON_CHAIN;
-    if(keystates[SDL_SCANCODE_5]) inputcmd.switchwpn = WEAPON_ROCKET;
-    if(keystates[SDL_SCANCODE_6]) inputcmd.switchwpn = WEAPON_PLASMA;
-    if(keystates[SDL_SCANCODE_7]) inputcmd.switchwpn = WEAPON_BFG;
-
-    if(player.mobj)
-        inputcmd.angle = mobjs[serverconn.edict].info.angle;
-    if(!keystates[SDL_SCANCODE_LEFT] && !keystates[SDL_SCANCODE_RIGHT])
-        turntime = 0;
-    else
-        turntime += inputcmd.frametime;
-    
-    turnspeed = 940 << 16;
-    if(turntime < 6.0 / 35.0)
-        turnspeed >>= 1;
-    if(keystates[SDL_SCANCODE_LEFT]) inputcmd.angle += (angle_t) ((float) turnspeed * 35.0 * inputcmd.frametime);
-    if(keystates[SDL_SCANCODE_RIGHT]) inputcmd.angle -= (angle_t) ((float) turnspeed * 35.0 * inputcmd.frametime);
-
-    openleaderboard = keystates[SDL_SCANCODE_TAB];
-
-    if(console_isopen() || curmenu)
-    {
-        inputcmd.flags = 0;
-        if(player.mobj)
-            inputcmd.angle = mobjs[serverconn.edict].info.angle;
-        turntime = 0;
-        inputcmd.switchwpn = WEAPON_NONE;
-        openleaderboard = false;
-    }
-
-    if(!console_isopen() && !curmenu && keystates[SDL_SCANCODE_SPACE])
-    {
-        if(!uselastframe)
-        {
-            if(level_episode != -1 && level_map != -1 && player.mobj)
-            {
-                if(player.mobj->info.health)
-                    douse();
-                else
-                    dorespawn();
-            }
-            uselastframe = true;
-        }
-    }
-    else
-        uselastframe = false;
-}
-
 static void display(float frametime, float curtime, float progtime)
 {
     input_poll();
     console_input();
-
-    if(!console_isopen())
-        menu_input(curmenu, progtime);
+    menu_input(curmenu, progtime);
     
     if(curgs == CLGS_CONNECTED && !curmenu && input_typechar == TYPECHAR_ESC)
     {
         gamemenu_open();
         input_consume();
+        input_releaseall();
+    }
+    if(curgs == CLGS_MAINMENU && !curmenu && input_typechar && input_typechar != TYPECHAR_ESC)
+    {
+        input_consume();
+        mainmenu_open();
     }
     
     input_runbinds();
@@ -168,8 +81,6 @@ static void display(float frametime, float curtime, float progtime)
     case CLGS_MAINMENU:
         mainmenu_draw();
         menu_draw(curmenu, progtime);
-        if(!curmenu && input_typechar && input_typechar != TYPECHAR_ESC)
-            mainmenu_open();
         console_draw();
         break;
     case CLGS_CONNECTED:
@@ -202,7 +113,7 @@ static void display(float frametime, float curtime, float progtime)
             anim_tick(frametime);
             render(progtime);
             hud_draw();
-            if(openleaderboard)
+            if(leaderboard_show != 0)
                 leaderboard_draw();
             menu_draw(curmenu, progtime);
             console_draw();
@@ -246,7 +157,8 @@ void loop(void)
 
     recvfromserver(curtime / 1000.0);
 
-    gatherinput();
+    sendinputs = true;
+    inputcmd = input_buildcmd(frametime);
     think(frametime, progtime);
 
     screen_ticwipe(frametime);

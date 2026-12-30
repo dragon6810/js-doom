@@ -17,6 +17,8 @@
 #define LEADERBOARD_MAXNAME 10
 #define LEADERBOARD_COLUMNWIDTH (LEADERBOARD_MAXNAME * (8 + 2 * LEADERBOARD_CELLPAD))
 
+float leaderboard_show = 0;
+
 const char *columnnames[LEADERBOARD_NCOLUMN] =
 {
     "PLACE",

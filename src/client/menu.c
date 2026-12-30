@@ -350,6 +350,7 @@ void menu_input(menu_t* menu, float time)
 
     if(input_typechar == TYPECHAR_ESC && !menu->lockescape)
     {
+        input_consume();
         curmenu = menu->parent;
         if(!curmenu)
             snd_playsoundlocal(sfx_swtchx);
@@ -376,4 +377,6 @@ void menu_input(menu_t* menu, float time)
         textinput_input(&menu->els[menu->selection].textbox);
     if(menu->selection >= 0 && menu->els[menu->selection].type == MENUEL_SLIDER)
         menu_sliderinput(&menu->els[menu->selection]);
+
+    input_consume();
 }

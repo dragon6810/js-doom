@@ -5,6 +5,8 @@
 
 #include <SDL.h>
 
+#include "player.h"
+
 #define TYPECHAR_UP    1
 #define TYPECHAR_DOWN  2
 #define TYPECHAR_LEFT  3
@@ -25,6 +27,10 @@ extern float input_forward;
 extern float input_back;
 extern float input_left;
 extern float input_right;
+extern float input_fire;
+extern float input_sprint;
+extern float input_turnl;
+extern float input_turnr;
 
 void input_init(void);
 void input_poll(void);
@@ -32,8 +38,12 @@ void input_consume(void);
 bool input_bind(input_button_e action, const char* cmd);
 bool input_unbind(input_button_e action);
 void input_runbinds(void);
+void input_releaseall(void);
+playercmd_t input_buildcmd(float ft);
 
 void input_bindcmd(int argc, char** argv);
 void input_unbindcmd(int argc, char** argv);
+void input_usecmd(int argc, char** argv);
+void input_switchwpncmd(int argc, char** argv);
 
 #endif

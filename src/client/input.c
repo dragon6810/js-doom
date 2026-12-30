@@ -1,6 +1,10 @@
 #include "input.h"
 
 #include "command.h"
+#include "connection.h"
+#include "level.h"
+#include "netchan.h"
+#include "player.h"
 
 #define BIND_MAXCMD 4
 
@@ -18,6 +22,10 @@ float input_forward = 0;
 float input_back = 0;
 float input_left = 0;
 float input_right = 0;
+float input_fire = 0;
+float input_sprint = 1;
+float input_turnl = 0;
+float input_turnr = 0;
 
 static const Uint8* sdlkeystates;
 
@@ -29,6 +37,19 @@ const char *autobinds[] =
     "bind s +cl_back",
     "bind a +cl_left",
     "bind d +cl_right",
+    "bind \"left shift\" -cl_sprint",
+    "bind \"right shift\" +cl_fire",
+    "bind space use",
+    "bind tab +cl_leaderboard",
+    "bind left +cl_turnleft",
+    "bind right +cl_turnright",
+    "bind 1 \"switchwpn 1\"",
+    "bind 2 \"switchwpn 2\"",
+    "bind 3 \"switchwpn 3\"",
+    "bind 4 \"switchwpn 4\"",
+    "bind 5 \"switchwpn 5\"",
+    "bind 6 \"switchwpn 6\"",
+    "bind 7 \"switchwpn 7\"",
 };
 
 void input_init(void)
@@ -172,6 +193,52 @@ void input_runbinds(void)
     }
 }
 
+void input_releaseall(void)
+{
+    int i, j;
+
+    for(i=0; i<NUM_KEYS; i++)
+        for(j=0; j<BIND_MAXCMD; j++)
+            if(binds[i][j].release[0])
+                command_parse(binds[i][j].release, 0);
+}
+
+static weapon_e pendwpn = WEAPON_NONE;
+static float turntime = 0;
+
+playercmd_t input_buildcmd(float ft)
+{
+    playercmd_t inputcmd;
+    angle_t turnspeed;
+
+    inputcmd.flags = 0;
+    inputcmd.switchwpn = pendwpn;
+    pendwpn = WEAPON_NONE;
+    inputcmd.frametime = ft;
+
+    if(input_forward != 0) inputcmd.flags |= CMD_FORWARD;
+    if(input_back != 0) inputcmd.flags |= CMD_BACK;
+    if(input_left != 0) inputcmd.flags |= CMD_LEFT;
+    if(input_right != 0) inputcmd.flags |= CMD_RIGHT;
+    if(input_fire != 0) inputcmd.flags |= CMD_FIRE;
+    if(input_sprint != 0) inputcmd.flags |= CMD_SPRINT;
+
+    if(player.mobj)
+        inputcmd.angle = mobjs[serverconn.edict].info.angle;
+    if(input_turnl == 0 && input_turnr == 0)
+        turntime = 0;
+    else
+        turntime += inputcmd.frametime;
+    
+    turnspeed = 940 << 16;
+    if(turntime < 6.0 / 35.0)
+        turnspeed >>= 1;
+    if(input_turnl != 0) inputcmd.angle += (angle_t) ((float) turnspeed * 35.0 * inputcmd.frametime);
+    if(input_turnr != 0) inputcmd.angle -= (angle_t) ((float) turnspeed * 35.0 * inputcmd.frametime);
+
+    return inputcmd;
+}
+
 void input_bindcmd(int argc, char** argv)
 {
     input_button_e button;
@@ -214,4 +281,56 @@ void input_unbindcmd(int argc, char** argv)
     }
 
     input_unbind(button);
+}
+
+void input_usecmd(int argc, char** argv)
+{
+    netbuf_t netbuf;
+
+    if(level_episode == -1 || level_map == -1 || !player.mobj)
+        return;
+
+    if(!player.mobj->info.health)
+    {
+        netbuf_init(&netbuf);
+        netbuf_writeu8(&netbuf, CSV_RESPAWN);
+        netchan_queue(&serverconn.chan, &netbuf);
+        netbuf_free(&netbuf);
+        return;
+    }
+
+    netbuf_init(&netbuf);
+    netbuf_writeu8(&netbuf, CSV_USE);
+    netchan_queue(&serverconn.chan, &netbuf);
+    netbuf_free(&netbuf);
+}
+
+void input_switchwpncmd(int argc, char** argv)
+{
+    char *endptr;
+    int wpnnum;
+
+    if(argc != 2)
+    {
+        strcpy(command_output, "expected 2 arguments");
+        command_retcode = CMD_SYNTAX;
+        return;
+    }
+
+    wpnnum = strtol(argv[1], &endptr, 10);
+    if(*endptr || endptr == argv[1])
+    {
+        strcpy(command_output, "expected integer for argument 1");
+        command_retcode = CMD_SYNTAX;
+        return;
+    }
+
+    if(!INRANGE(wpnnum, 1, NUM_WEAPONS - 1))
+    {
+        snprintf(command_output, COMMAND_MAXOUTPUT, "expected integer from %d to %d for argument 1", 1, NUM_WEAPONS - 1);
+        command_retcode = CMD_SYNTAX;
+        return;
+    }
+
+    pendwpn = wpnnum - 1;
 }
