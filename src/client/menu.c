@@ -1,6 +1,7 @@
 #include "menu.h"
 
 #include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -276,6 +277,25 @@ static int menu_getleftmost(menu_t* menu)
     return leftmost;
 }
 
+static void menu_drawpages(menu_t* menu, float time)
+{
+    int nudge;
+    char str[32];
+
+    nudge = (int) (time * 2.0) & 1;
+
+    if(menu->prev)
+    {
+        snprintf(str, sizeof(str), "< %s", menu->prev->name ? menu->prev->name : "");
+        draw_drawtext(16 - nudge, drawscreen->h - 16, str, false);
+    }
+    if(menu->next)
+    {
+        snprintf(str, sizeof(str), "%s >", menu->next->name ? menu->next->name : "");
+        draw_drawtext(304 - draw_gettextwidth(str) + nudge, drawscreen->h - 16, str, false);
+    }
+}
+
 void menu_draw(menu_t* menu, float time)
 {
     int i;
@@ -311,6 +331,8 @@ void menu_draw(menu_t* menu, float time)
         skullx = menu_getleftmost(menu) - 12 - skullpic->w + skullpic->xoffs;
         draw_scaledpic(skullframes[skullframe]->cache, NULL, colormap->maps[0], skullx << FIXEDSHIFT, skully << FIXEDSHIFT);
     }
+
+    menu_drawpages(menu, time);
 }
 
 static void menu_sliderinput(menuel_t* el)
@@ -367,7 +389,7 @@ static void menu_movesel(menu_t* menu, int dir, float time)
 void menu_input(menu_t* menu, float time)
 {
     menu_t *page;
-    
+
     if(!menu)
         return;
 

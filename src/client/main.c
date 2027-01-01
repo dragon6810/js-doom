@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include "client.h"
+#include "config.h"
 #include "anim.h"
 #include "clsnd.h"
 #include "connection.h"
@@ -74,6 +75,7 @@ static void display(float frametime, float curtime, float progtime)
         mainmenu_open();
     }
     
+    config_tick(progtime);
     input_runbinds();
 
     switch(curgs)
@@ -241,6 +243,7 @@ int main()
 
     keystates = SDL_GetKeyboardState(NULL);
     input_init();
+    config_load();
 
     emscripten_set_main_loop(loop, 0, 1);
 

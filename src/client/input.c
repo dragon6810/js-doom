@@ -270,6 +270,36 @@ void input_rebind(input_button_e key, const char* cmd)
     input_bind(key, cmd);
 }
 
+void input_unbindall(void)
+{
+    int i;
+
+    for(i=0; i<NUM_KEYS; i++)
+        input_unbind(i);
+}
+
+void input_writebinds(char* buf, int size)
+{
+    int i, j, len;
+
+    buf[0] = len = 0;
+    for(i=0; i<NUM_KEYS; i++)
+        for(j=0; j<BIND_MAXCMD && len<size; j++)
+            if(binds[i][j].press[0])
+                len += snprintf(buf + len, size - len, "bind \"%s\" \"%s\"\n", input_getbtnname(i), binds[i][j].press);
+}
+
+input_button_e input_findbtn(const char* name)
+{
+    int i;
+
+    for(i=KEY_MOUSE1; i<NUM_KEYS; i++)
+        if(!strcasecmp(name, input_getbtnname(i)))
+            return i;
+
+    return SDL_GetScancodeFromName(name);
+}
+
 const char* input_getbtnname(input_button_e btn)
 {
     switch(btn)
@@ -296,7 +326,7 @@ void input_bindcmd(int argc, char** argv)
         return;
     }
 
-    button = SDL_GetScancodeFromName(argv[1]);
+    button = input_findbtn(argv[1]);
     if(button == SDL_SCANCODE_UNKNOWN)
     {
         snprintf(command_output, COMMAND_MAXOUTPUT, "unkown input \"%s\"", argv[1]);
@@ -318,7 +348,7 @@ void input_unbindcmd(int argc, char** argv)
         return;
     }
 
-    button = SDL_GetScancodeFromName(argv[1]);
+    button = input_findbtn(argv[1]);
     if(button == SDL_SCANCODE_UNKNOWN)
     {
         snprintf(command_output, COMMAND_MAXOUTPUT, "unkown input \"%s\"", argv[1]);

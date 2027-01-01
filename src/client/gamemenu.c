@@ -11,7 +11,7 @@ static menuel_t gamemenuels[] =
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = options_open },
     { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = leaveserver },
 };
-static menu_t gamemenu = { 3, &gamemenuels, NULL, false, true, 1, 0, NULL, NULL, NULL };
+static menu_t gamemenu = { 3, &gamemenuels, NULL, false, true, 1, 0, NULL, NULL, NULL, NULL };
 
 void gamemenu_findlumps(void)
 {

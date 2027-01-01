@@ -3,8 +3,8 @@
 #include "controls.h"
 #include "menu.h"
 
-int options_sfxvol = VOLUME_MAX;
-int options_musvol = VOLUME_MAX;
+float options_sfxvol = VOLUME_MAX;
+float options_musvol = VOLUME_MAX;
 
 static menuel_t optionsels[] =
 {
@@ -15,7 +15,7 @@ static menuel_t optionsels[] =
     { .x = 160, .y = 112, .xalign = ALIGN_CENTER, .type = MENUEL_SLIDER, .slider.value = &options_musvol, .slider.max = VOLUME_MAX },
     { .x = 160, .y = 126, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.text = "controls", .button.callback = controls_open },
 };
-static menu_t options = { sizeof(optionsels) / sizeof(menuel_t), optionsels, NULL, false, false, 2, 0 };
+static menu_t options = { sizeof(optionsels) / sizeof(menuel_t), optionsels, NULL, false, false, 2, 0, NULL, NULL, NULL, NULL };
 
 void options_findlumps(void)
 {

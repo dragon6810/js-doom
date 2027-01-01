@@ -38,8 +38,8 @@ typedef struct
 
 typedef struct
 {
-    int *value;
-    int max;
+    float *value;
+    float max;
     void (*onchange)(void); // can be NULL
 } menuel_slider_t;
 
@@ -82,6 +82,8 @@ typedef struct menu_s
 
     struct menu_s *prev;
     struct menu_s *next;
+
+    const char* name; // can be NULL
 
     menuel_t *bindel;
 } menu_t;

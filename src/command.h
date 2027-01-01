@@ -1,6 +1,8 @@
 #ifndef _COMMAND_H
 #define _COMMAND_H
 
+#include <stdbool.h>
+
 #define COMMAND_MAXOUTPUT 64
 #define CVAR_MAXNAME 24
 #define CCMD_MAXNAME CVAR_MAXNAME
@@ -21,6 +23,7 @@ typedef struct
     int permission;
     float *value;
     float min, max;
+    bool save;
 } cvar_t;
 
 typedef struct

@@ -43,7 +43,10 @@ void input_releaseall(void);
 playercmd_t input_buildcmd(float ft);
 input_button_e input_findbind(const char* cmd);
 void input_rebind(input_button_e key, const char* cmd);
+void input_unbindall(void);
+void input_writebinds(char* buf, int size);
 
+input_button_e input_findbtn(const char* name);
 const char* input_getbtnname(input_button_e btn);
 
 void input_bindcmd(int argc, char** argv);

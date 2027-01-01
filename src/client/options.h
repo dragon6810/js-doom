@@ -3,8 +3,8 @@
 
 #define VOLUME_MAX 15
 
-extern int options_sfxvol;
-extern int options_musvol;
+extern float options_sfxvol;
+extern float options_musvol;
 
 void options_findlumps(void);
 void options_open(void);
