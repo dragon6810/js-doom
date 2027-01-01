@@ -42,6 +42,8 @@ wss.on('connection', (ws) => {
             console.log('game server disconnected');
         } else if (ws.clientId) {
             clientMap.delete(ws.clientId);
+            if (gameServer && gameServer.readyState === WebSocket.OPEN)
+                gameServer.send(JSON.stringify({ type: 'client-left', clientId: ws.clientId }));
             console.log(`client ${ws.clientId} disconnected`);
         }
     });

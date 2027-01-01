@@ -13,6 +13,10 @@
 #define NET_QUEUE_LEN 512
 #define MAX_PEERS MAX_CLIENT
 
+// these have to be open for inbound UDP in the firewall
+#define NET_PORT_BEGIN 40000
+#define NET_PORT_END 40100
+
 typedef struct
 {
     uint8_t data[NET_MAX_PACKET_SIZE];
@@ -81,6 +85,20 @@ static peer_t* findpeer(int clientid)
     return NULL;
 }
 
+static void freepeerconn(peer_t* peer)
+{
+    int pc, dc;
+
+    pc = peer->pc;
+    dc = peer->dc;
+    peer->pc = peer->dc = 0;
+
+    if(dc)
+        rtcDeleteDataChannel(dc);
+    if(pc)
+        rtcDeletePeerConnection(pc);
+}
+
 static peer_t* allocpeer(int clientid)
 {
     int i;
@@ -88,9 +106,8 @@ static peer_t* allocpeer(int clientid)
     {
         if(peers[i].closed)
         {
+            freepeerconn(&peers[i]);
             peers[i].clientid = clientid;
-            peers[i].pc       = 0;
-            peers[i].dc       = 0;
             peers[i].closed   = false;
             return &peers[i];
         }
@@ -172,6 +189,21 @@ static void data_channel_cb(int pc, int dc, void *ptr)
     rtcSetClosedCallback(dc, data_channel_close_cb);
 }
 
+// a peer that never connects has no data channel to close, so its slot is freed here
+static void state_change_cb(int pc, rtcState state, void *ptr)
+{
+    peer_t *peer = (peer_t*) ptr;
+
+    if(state != RTC_FAILED && state != RTC_CLOSED)
+        return;
+    if(peer->pc != pc || peer->closed)
+        return;
+
+    if(!peer->dc)
+        printf("[net] client %d failed to connect\n", peer->clientid);
+    peer->closed = true;
+}
+
 static void ws_open_cb(int ws, void *ptr)
 {
     rtcSendMessage(ws_id, "{\"type\":\"register-server\"}", -1);
@@ -219,12 +251,15 @@ static void ws_message_cb(int ws, const char *message, int size, void *ptr)
             stun = "stun:stun.l.google.com:19302";
             config.iceServers      = &stun;
             config.iceServersCount = 1;
+            config.portRangeBegin  = NET_PORT_BEGIN;
+            config.portRangeEnd    = NET_PORT_END;
 
             peer->pc = rtcCreatePeerConnection(&config);
             rtcSetUserPointer(peer->pc, peer);
             rtcSetLocalDescriptionCallback(peer->pc, local_description_cb);
             rtcSetLocalCandidateCallback(peer->pc,   local_candidate_cb);
             rtcSetDataChannelCallback(peer->pc,      data_channel_cb);
+            rtcSetStateChangeCallback(peer->pc,      state_change_cb);
         }
 
         sdp_obj = cJSON_GetObjectItemCaseSensitive(json, "sdp");
@@ -253,6 +288,13 @@ static void ws_message_cb(int ws, const char *message, int size, void *ptr)
             if (cJSON_IsString(cand_str) && cJSON_IsString(mid_str))
                 rtcAddRemoteCandidate(peer->pc, cand_str->valuestring, mid_str->valuestring);
         }
+    }
+    else if (strcmp(type_item->valuestring, "client-left") == 0)
+    {
+        // once the data channel is open, it decides when the peer is gone
+        peer = findpeer(clientid);
+        if (peer && !peer->dc)
+            peer->closed = true;
     }
 
     cJSON_Delete(json);
