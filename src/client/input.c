@@ -17,6 +17,7 @@ typedef struct
 char input_typechar = 0;
 bool input_buttonsdown[NUM_KEYS] = {};
 bool input_wasdown[NUM_KEYS] = {};
+input_button_e input_lastbutton = SDL_SCANCODE_UNKNOWN;
 
 float input_forward = 0;
 float input_back = 0;
@@ -38,11 +39,11 @@ const char *autobinds[] =
     "bind a +cl_left",
     "bind d +cl_right",
     "bind \"left shift\" -cl_sprint",
-    "bind \"right shift\" +cl_fire",
+    "bind i +cl_fire",
     "bind space use",
     "bind tab +cl_leaderboard",
-    "bind left +cl_turnleft",
-    "bind right +cl_turnright",
+    "bind j +cl_turnleft",
+    "bind l +cl_turnright",
     "bind 1 \"switchwpn 1\"",
     "bind 2 \"switchwpn 2\"",
     "bind 3 \"switchwpn 3\"",
@@ -69,6 +70,7 @@ void input_poll(void)
     SDL_Event e;
 
     input_typechar = 0;
+    input_lastbutton = SDL_SCANCODE_UNKNOWN;
 
     SDL_PumpEvents();
     while(SDL_PollEvent(&e))
@@ -77,6 +79,9 @@ void input_poll(void)
             input_typechar = e.text.text[0];
         if(e.type == SDL_KEYDOWN)
         {
+            if(!e.key.repeat)
+                input_lastbutton = e.key.keysym.scancode;
+
             switch(e.key.keysym.scancode)
             {
             case SDL_SCANCODE_BACKSPACE:
@@ -121,6 +126,7 @@ void input_consume(void)
     int i;
 
     input_typechar = 0;
+    input_lastbutton = SDL_SCANCODE_UNKNOWN;
     for(i=0; i<NUM_KEYS; i++)
         input_buttonsdown[i] = false;
 }
@@ -237,6 +243,46 @@ playercmd_t input_buildcmd(float ft)
     if(input_turnr != 0) inputcmd.angle -= (angle_t) ((float) turnspeed * 35.0 * inputcmd.frametime);
 
     return inputcmd;
+}
+
+input_button_e input_findbind(const char* cmd)
+{
+    int i, j;
+
+    for(i=0; i<NUM_KEYS; i++)
+        for(j=0; j<BIND_MAXCMD; j++)
+            if(!strcasecmp(cmd, binds[i][j].press))
+                return i;
+    
+    return SDL_SCANCODE_UNKNOWN;
+}
+
+void input_rebind(input_button_e key, const char* cmd)
+{
+    input_button_e old;
+
+    while((old = input_findbind(cmd)) != SDL_SCANCODE_UNKNOWN)
+        input_unbind(old);
+
+    if(key == SDL_SCANCODE_UNKNOWN)
+        return;
+    input_unbind(key);
+    input_bind(key, cmd);
+}
+
+const char* input_getbtnname(input_button_e btn)
+{
+    switch(btn)
+    {
+    case KEY_MOUSE1:
+        return "mouse1";
+    case KEY_MOUSE2:
+        return "mouse2";
+    case KEY_MOUSE3:
+        return "mouse3";
+    default:
+        return SDL_GetScancodeName(btn);
+    }
 }
 
 void input_bindcmd(int argc, char** argv)

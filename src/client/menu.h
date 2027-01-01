@@ -12,6 +12,7 @@ typedef enum
     MENUEL_TEXT,
     MENUEL_PIC,
     MENUEL_SLIDER,
+    MENUEL_BIND,
 
     NUM_MENUEL
 } menuel_e;
@@ -44,6 +45,12 @@ typedef struct
 
 typedef struct
 {
+    const char* name;
+    const char* cmd;
+} menuel_bind_t;
+
+typedef struct
+{
     int x;
     int y; // centered
 
@@ -57,6 +64,7 @@ typedef struct
         menuel_text_t text;
         menuel_pic_t pic;
         menuel_slider_t slider;
+        menuel_bind_t bind;
     };
 } menuel_t;
 
@@ -71,6 +79,11 @@ typedef struct menu_s
 
     int selection;
     float timeofselection;
+
+    struct menu_s *prev;
+    struct menu_s *next;
+
+    menuel_t *bindel;
 } menu_t;
 
 extern menu_t *curmenu;

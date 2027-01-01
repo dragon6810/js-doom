@@ -123,6 +123,9 @@ globalThis.connectToGame = function connectToGame(ip, port) {
             maxRetransmits: 0
         });
 
+        // firefox gives blobs by default
+        conn.dc.binaryType = 'arraybuffer';
+
         conn.dc.onopen = () => {
             console.log("WebRTC channel open");
             conn.dcopen = true;

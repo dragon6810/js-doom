@@ -29,7 +29,7 @@ static void command_parseargs(int argc, const char** argv, int permission)
 
     for(i=0; i<command_ncvar; i++)
     {
-        if(strcmp(argv[0], cvars[i].name))
+        if(strcasecmp(argv[0], cvars[i].name))
             continue;
         
         if(argc != 2)
@@ -70,7 +70,7 @@ static void command_parseargs(int argc, const char** argv, int permission)
 
     for(i=0; i<command_nccmd; i++)
     {
-        if(strcmp(argv[0], ccmds[i].name))
+        if(strcasecmp(argv[0], ccmds[i].name))
             continue;
         
         if(permission < ccmds[i].permission)

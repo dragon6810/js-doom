@@ -22,6 +22,7 @@ typedef int input_button_e;
 
 extern char input_typechar;
 extern bool input_buttonsdown[NUM_KEYS];
+extern input_button_e input_lastbutton;
 
 extern float input_forward;
 extern float input_back;
@@ -40,6 +41,10 @@ bool input_unbind(input_button_e action);
 void input_runbinds(void);
 void input_releaseall(void);
 playercmd_t input_buildcmd(float ft);
+input_button_e input_findbind(const char* cmd);
+void input_rebind(input_button_e key, const char* cmd);
+
+const char* input_getbtnname(input_button_e btn);
 
 void input_bindcmd(int argc, char** argv);
 void input_unbindcmd(int argc, char** argv);

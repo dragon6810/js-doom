@@ -24,7 +24,7 @@ static menuel_t mainmenuels[] =
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = mainmenu_mainconncallback },
     { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = options_open },
 };
-static menu_t mainmenu = { 3, &mainmenuels, NULL, false, false, 1, 0 };
+static menu_t mainmenu = { 3, &mainmenuels, NULL, false, false, 1, 0, NULL, NULL, NULL };
 
 #define CONNADDR_MAX 24
 
@@ -36,14 +36,14 @@ static menuel_t connmenuels[] =
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_TEXTBOX, .textbox.max = CONNADDR_MAX, .textbox.text = connaddr, .textbox.width = 25 },
     { .x = 160, .y = 120, .xalign = ALIGN_CENTER, .type = MENUEL_BUTTON, .button.lump = NULL, .button.callback = mainmenu_connconncallback },
 };
-static menu_t connmenu = { 4, &connmenuels, &mainmenu, false, false, 1, 0};
+static menu_t connmenu = { 4, &connmenuels, &mainmenu, false, false, 1, 0, NULL, NULL, NULL };
 
 static menuel_t connectingels[] = 
 {
     { .x = 160, .y = 40, .xalign = ALIGN_CENTER, .type = MENUEL_PIC, .pic.lump = NULL },
     { .x = 160, .y = 100, .xalign = ALIGN_CENTER, .type = MENUEL_TEXT, .text.text = connection_log, .text.width = 240 },
 };
-static menu_t connecting = { 2, &connectingels, &connmenu, false, false, -1, 0 };
+static menu_t connecting = { 2, &connectingels, &connmenu, false, false, -1, 0, NULL, NULL, NULL };
 
 void mainmenu_doconnect(const char* host, int port)
 {

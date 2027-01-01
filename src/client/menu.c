@@ -24,6 +24,7 @@ static bool menu_isselectable(menuel_e el)
     case MENUEL_BUTTON:
     case MENUEL_TEXTBOX:
     case MENUEL_SLIDER:
+    case MENUEL_BIND:
         return true;
     default:
         return false;
@@ -90,6 +91,8 @@ static int menu_getelheight(menuel_t* menuel)
         return menuel->pic.lump ? ((pic_t*) menuel->pic.lump->cache)->h : 0;
     case MENUEL_SLIDER:
         return 13;
+    case MENUEL_BIND:
+        return TEXTHEIGHT;
     default:
         return 0;
     }
@@ -116,6 +119,9 @@ static int menu_getelleft(menuel_t* menuel)
         break;
     case MENUEL_SLIDER:
         w = 8 * (menuel->slider.max + 3);
+        break;
+    case MENUEL_BIND:
+        w = 160;
         break;
     default:
         w = 0;
@@ -144,6 +150,8 @@ static void menu_drawel(menu_t* menu, float time, menuel_t* el)
 
     int left, top;
     int x, y;
+    input_button_e key;
+    const char *str;
 
     left = menu_getelleft(el);
     top = el->y - ceilf(menu_getelheight(el) / 2.0);
@@ -231,6 +239,19 @@ static void menu_drawel(menu_t* menu, float time, menuel_t* el)
                 (x + ((pic_t*) slidepic->cache)->xoffs) << FIXEDSHIFT, y << FIXEDSHIFT);
         }
         break;
+    case MENUEL_BIND:
+        key = input_findbind(el->bind.cmd);
+        if(el == menu->bindel)
+            str = "press a key";
+        else if(key == SDL_SCANCODE_UNKNOWN)
+            str = "---";
+        else
+            str = input_getbtnname(key);
+
+        draw_drawtext(left, top, el->bind.name, false);
+        draw_drawtext(left + 160 - draw_gettextwidth(str), top, str, false);
+
+        break;
     default:
         break;
     }
@@ -286,7 +307,7 @@ void menu_draw(menu_t* menu, float time)
 
         wad_cache(skullframes[skullframe]);
         skullpic = (pic_t*) skullframes[skullframe]->cache;
-        skully = menu->els[i].y + menu_getelheight(&menu->els[i]) / 2 - skullpic->h + skullpic->yoffs;
+        skully = menu->els[i].y - skullpic->h / 2 + skullpic->yoffs;
         skullx = menu_getleftmost(menu) - 12 - skullpic->w + skullpic->xoffs;
         draw_scaledpic(skullframes[skullframe]->cache, NULL, colormap->maps[0], skullx << FIXEDSHIFT, skully << FIXEDSHIFT);
     }
@@ -345,18 +366,56 @@ static void menu_movesel(menu_t* menu, int dir, float time)
 
 void menu_input(menu_t* menu, float time)
 {
+    menu_t *page;
+    
     if(!menu)
         return;
+
+    if(menu->bindel)
+    {
+        if(input_lastbutton == SDL_SCANCODE_BACKSPACE)
+            input_rebind(SDL_SCANCODE_UNKNOWN, menu->bindel->bind.cmd);
+        else if(input_lastbutton != SDL_SCANCODE_UNKNOWN && input_lastbutton != SDL_SCANCODE_ESCAPE)
+            input_rebind(input_lastbutton, menu->bindel->bind.cmd);
+
+        if(input_lastbutton != SDL_SCANCODE_UNKNOWN)
+        {
+            snd_playsoundlocal(sfx_pistol);
+            menu->bindel = NULL;
+        }
+        input_consume();
+        return;
+    }
 
     if(input_typechar == TYPECHAR_ESC && !menu->lockescape)
     {
         input_consume();
+        menu->bindel = NULL;
         curmenu = menu->parent;
         if(!curmenu)
             snd_playsoundlocal(sfx_swtchx);
         else
             snd_playsoundlocal(sfx_swtchn);
         return;
+    }
+
+    if(menu->selection < 0
+    || (menu->els[menu->selection].type != MENUEL_SLIDER
+    && menu->els[menu->selection].type != MENUEL_TEXTBOX))
+    {
+        page = NULL;
+        if(input_typechar == TYPECHAR_LEFT)
+            page = menu->prev;
+        else if(input_typechar == TYPECHAR_RIGHT)
+            page = menu->next;
+
+        if(page)
+        {
+            curmenu = page;
+            snd_playsoundlocal(sfx_pstop);
+            input_consume();
+            return;
+        }
     }
 
     if(input_typechar == '\t' || input_typechar == TYPECHAR_DOWN)
@@ -371,6 +430,14 @@ void menu_input(menu_t* menu, float time)
     {
         menu->els[menu->selection].button.callback();
         snd_playsoundlocal(sfx_pistol);
+    }
+
+    if(menu->selection >= 0
+    && (input_typechar == ' ' || input_typechar == '\n')
+    && menu->els[menu->selection].type == MENUEL_BIND)
+    {
+        menu->bindel = &menu->els[menu->selection];
+        snd_playsoundlocal(sfx_pstop);
     }
 
     if(menu->selection >= 0 && menu->els[menu->selection].type == MENUEL_TEXTBOX)
