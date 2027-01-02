@@ -8,6 +8,7 @@
 
 int net_recv_disconnect(int *dc_out);
 
+#include "command.h"
 #include "info.h"
 #include "level.h"
 #include "net.h"
@@ -15,8 +16,11 @@ int net_recv_disconnect(int *dc_out);
 #include "player.h"
 #include "rand.h"
 #include "round.h"
+#include "server.h"
 #include "snd.h"
 #include "wad.h"
+
+client_t *commandclient = NULL;
 
 gamestate_t dummystate = {};
 
@@ -576,6 +580,29 @@ void player_queuesetangle(player_t* player, angle_t angle)
     netbuf_free(&buf);
 }
 
+void* recvcommand(client_t* cl, void* buf, void* curpos, int len)
+{
+    int i;
+    char msg[COMMAND_MAXCOMMAND+1];
+
+    for(i=0; i<=COMMAND_MAXCOMMAND; i++)
+    {
+        msg[i] = net_readu8(buf, curpos++, len);
+        if(netpacketfull)
+            return NULL;
+        if(!msg[i])
+            break;
+    }
+    if(i > COMMAND_MAXCOMMAND)
+        return NULL;
+
+    commandclient = cl;
+    command_parse(msg, cl->permission);
+    commandclient = NULL;
+
+    return curpos;
+}
+
 void* recvrespawn(client_t* cl, void* buf, void* curpos, int len)
 {
     netbuf_t netbuf;
@@ -686,6 +713,10 @@ static void recvpacket(client_t* cl, void* buf, int len)
             break;
         case CSV_RESPAWN:
             if(!(curpos = recvrespawn(cl, buf, curpos, len)))
+                return;
+            break;
+        case CSV_COMMAND:
+            if(!(curpos = recvcommand(cl, buf, curpos, len)))
                 return;
             break;
         default:
@@ -943,4 +974,38 @@ void spawnplayer(client_t* client)
     leaderboard[client - clients].edict = edict;
 
     level_addmobjthinker(client->player.mobj);
+}
+
+void client_authcmd(int argc, char** argv)
+{
+    if(!commandclient)
+    {
+        command_retcode = CMD_FAILED;
+        command_printf("you must be a client to use this command\n");
+        return;
+    }
+
+    if(argc != 2)
+    {
+        command_retcode = CMD_SYNTAX;
+        command_printf("expected 2 arguments\n");
+        return;
+    }
+
+    if(strcasecmp(argv[1], authpass))
+    {
+        command_retcode = CMD_FAILED;
+        command_printf("incorrect password\n");
+        return;
+    }
+
+    if(commandclient->permission > 0)
+    {
+        command_retcode = CMD_FAILED;
+        command_printf("already authorized\n");
+        return;
+    }
+
+    commandclient->permission = 1;
+    command_printf("permission updated\n");
 }

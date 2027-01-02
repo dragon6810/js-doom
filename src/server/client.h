@@ -36,8 +36,12 @@ typedef struct
     int lastcmdseq;
     int sentseqs[GAMESTATE_WINDOW];
 
+    int permission;
+
     char name[PLAYER_MAXNAME+1];
 } client_t;
+
+extern client_t *commandclient;
 
 extern gamestate_t dummystate;
 
@@ -50,5 +54,7 @@ void recvfromclients(void);
 void sendtoclients(void);
 void spawnplayer(client_t* client);
 void disconnectclient(int i);
+
+void client_authcmd(int argc, char** argv);
 
 #endif

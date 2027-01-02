@@ -7,6 +7,7 @@
 #define CCMD_MAXNAME CVAR_MAXNAME
 #define COMMAND_MAXARG 8
 #define COMMAND_MAXARGLEN 24
+#define COMMAND_MAXCOMMAND 128
 
 typedef enum
 {
@@ -14,6 +15,7 @@ typedef enum
     CMD_COMMAND, // unknown command
     CMD_PERMISSION, // inadequate permission
     CMD_SYNTAX, // command argument syntax is bad
+    CMD_FAILED, // something else failed
 } cmdcode_e;
 
 typedef struct
@@ -42,5 +44,8 @@ extern cvar_t cvars[];
 extern ccmd_t ccmds[];
 extern int command_ncvar;
 extern int command_nccmd;
+
+void command_printf(const char* fmt, ...);
+bool command_fallback(const char* msg, int permission);
 
 #endif

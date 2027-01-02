@@ -6,6 +6,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#define STRINGIFY(x) #x
+#define TOSTRING(x) STRINGIFY(x)
+
 #define ANG360 0xFFFFFFFFu
 #define ANG270 (ANG180 + ANG90)
 #define ANG180 0x80000000u

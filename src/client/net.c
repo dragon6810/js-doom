@@ -4,10 +4,6 @@
 #include <stdint.h>
 #include <stdio.h>
 
-// ---- Receive queue ----
-// Emscripten (without -pthread) is single-threaded: both the game loop and the
-// WebRTC onmessage callback run on the browser's main thread, so no mutex is needed.
-
 #define NET_QUEUE_LEN 64
 
 typedef struct {
@@ -20,11 +16,7 @@ static int          queue_head  = 0;
 static int          queue_tail  = 0;
 static int          queue_count = 0;
 
-// Integer handle for the server's data channel (set by net_set_dc, called from JS).
 static int server_dc = 0;
-
-// ---- Called from JavaScript when a packet arrives on the data channel ----
-// pre.js calls: Module._net_push_packet(ptr, size)
 
 EMSCRIPTEN_KEEPALIVE
 void net_push_packet(const void *data, int size)
@@ -41,8 +33,6 @@ void net_push_packet(const void *data, int size)
     queue_count++;
 }
 
-// Called from JS when the WebRTC data channel to the server opens.
-// pre.js: Module._netDataChannels[id] = dc; Module._net_set_dc(id);
 EMSCRIPTEN_KEEPALIVE
 void net_set_dc(int id)
 {
@@ -50,12 +40,10 @@ void net_set_dc(int id)
     printf("[net] server data channel registered as dc %d\n", id);
 }
 
-// ---- JS bridges ----
 
 EM_JS(int, js_net_send, (int dc, const void *data, int size), {
     var ch = (Module._netDataChannels || {})[dc];
     if (!ch || ch.readyState !== 'open') return -1;
-    // slice creates an independent ArrayBuffer copy so the C stack frame can return safely
     ch.send(HEAPU8.buffer.slice(data, data + size));
     return size;
 });
@@ -65,11 +53,9 @@ EM_JS(int, js_net_connected, (int dc), {
     return (ch && ch.readyState === 'open') ? 1 : 0;
 });
 
-// ---- Public API ----
-
 void net_init(void)
 {
-    printf("[net] client net ready (call connectToGame() from JS to connect)\n");
+    printf("[net] client net ready\n");
 }
 
 void net_reset(void)

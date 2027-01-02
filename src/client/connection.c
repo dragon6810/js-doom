@@ -112,6 +112,45 @@ static void connect(void)
     netbuf_free(&buf);
 }
 
+static void* recvmsg(void* buf, void* curpos, int len)
+{
+    channel_e channel;
+    int cpos;
+    char c;
+    char data[MAX_CLMSG+1];
+
+    channel = net_readu8(buf, curpos, len);
+    curpos += 1;
+    if(netpacketfull)
+        return NULL;
+
+    switch(channel)
+    {
+    case CHANNEL_STD:
+        cpos = 0;
+        while(1)
+        {
+            c = net_readu8(buf, curpos, len);
+            curpos += 1;
+            if(netpacketfull)
+                return NULL;
+            data[cpos++] = c;
+            if(!c || cpos >= MAX_CLMSG)
+                break;
+        }
+        data[MAX_CLMSG] = 0;
+
+        printf("%s", data);
+        break;
+    case CHANNEL_CHAT:
+        break;
+    default:
+        return NULL;
+    }
+
+    return curpos;
+}
+
 static void* recvsetplayedict(void* buf, void* curpos, int len)
 {
     int i;
@@ -807,6 +846,10 @@ static void recvpacket(void *buf, int len)
             stbar_damagedir = net_readi8(buf, curpos, len);
             stbar_gotdamage = true;
             curpos++;
+            break;
+        case SVC_MESSAGE:
+            if(!(curpos = recvmsg(buf, curpos, len)))
+                return;
             break;
         default:
             fprintf(stderr, "bad packet id %d from server\n", packid);

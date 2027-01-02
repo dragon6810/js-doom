@@ -13,6 +13,8 @@
 #include "think.h"
 #include "wad.h"
 
+const char *authpass = NULL;
+
 #define TICMICROSECONDS (1000000 / TICRATE)
 
 static uint64_t nowmicro(void)
@@ -82,6 +84,10 @@ static void parseargs(int argc, char** argv)
             if(ep < 1 || ep > 4 || map < 1 || map > 9)
                 ep = map = -1;
         }
+        else if((!strcasecmp(argv[i], "-p") || !strcasecmp(argv[i], "-pass")) && i < argc-1)
+        {
+            authpass = strdup(argv[i+1]);
+        }
     }
 }
 
@@ -92,11 +98,18 @@ int main(int argc, char** argv)
     setvbuf(stdout, NULL, _IOLBF, 0);
 
     parseargs(argc - 1, argv + 1);
+    
+    if(!authpass)
+    {
+        printf("password not specified (use -pass)\n");
+        return 1;
+    }
 
     if(ep == -1 || map == -1)
     {
-        printf("valid map not specified (use -warp)\n");
-        return 1;
+        server_pickmap();
+        ep = level_episode;
+        map = level_map;
     }
 
     net_init();

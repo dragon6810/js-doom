@@ -58,6 +58,14 @@
 #define SND_HASEDICT 0x01 // uint16_t edict
 #define SND_HASPOS   0x02 // float x, float y
 
+#define MAX_CLMSG 256
+
+typedef enum
+{
+    CHANNEL_STD=0,
+    CHANNEL_CHAT
+} channel_e;
+
 typedef struct
 {
     float floorheight;
@@ -98,6 +106,8 @@ typedef enum
     SVC_PHASETICS, // int32_t phasetics
     SVC_SETANGLE, // uint32_t (angle_t) angle
     SVC_DAMAGEDIR, // int8_5 dir (-1 = left, 0 = forward, 1 = right)
+    CSV_COMMAND, // char command[] (max COMMAND_MAXCOMMAND+1)
+    SVC_MESSAGE, // uint8_t channel, char message[] (max MAX_CLMSG+1)
 } packet_e;
 
 typedef struct

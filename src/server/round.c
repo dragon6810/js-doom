@@ -90,7 +90,7 @@ int mappool[NMAPPOOL][2] =
     {3, 6},
 };
 
-void server_newround(void)
+void server_pickmap(void)
 {
     int tries;
     int pick;
@@ -107,6 +107,11 @@ void server_newround(void)
 
     level_episode = mappool[pick][0];
     level_map = mappool[pick][1];
+}
+
+void server_newround(void)
+{
+    server_pickmap();
     server_clev(level_episode, level_map);
 }
 

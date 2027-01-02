@@ -9,7 +9,7 @@
 
 cmdcode_e command_retcode = CMD_SUCCESS;
 
-static void command_parseargs(int argc, const char** argv, int permission)
+static bool command_parseargs(int argc, const char** argv, int permission)
 {
     int i;
 
@@ -17,7 +17,7 @@ static void command_parseargs(int argc, const char** argv, int permission)
     float f;
 
     if(!argc)
-        return;
+        return false;
 
     if(argc == 1 && (argv[0][0] == '+' || argv[0][0] == '-'))
     {
@@ -36,14 +36,14 @@ static void command_parseargs(int argc, const char** argv, int permission)
             command_retcode = CMD_SUCCESS;
             if(cvars[i].value)
                 printf("%s = %f\n", cvars[i].name, *cvars[i].value);
-            return;
+            return true;
         }
 
         if(argc != 2)
         {
             command_retcode = CMD_SYNTAX;
             printf("expected 2 arguments, got %d\n", argc);
-            return;
+            return true;
         }
 
         f = strtof(argv[1], &endptr);
@@ -51,27 +51,27 @@ static void command_parseargs(int argc, const char** argv, int permission)
         {
             command_retcode = CMD_SYNTAX;
             printf("expected a number for argument 1\n");
-            return;
+            return true;
         }
 
         if(permission < cvars[i].permission)
         {
             command_retcode = CMD_PERMISSION;
             printf("this command requires higher permission\n");
-            return;
+            return true;
         }
 
         if(!cvars[i].value)
         {
             command_retcode = CMD_SUCCESS;
-            return;
+            return true;
         }
 
         f = CLAMP(f, cvars[i].min, cvars[i].max);
         *cvars[i].value = f;
 
         command_retcode = CMD_SUCCESS;
-        return;
+        return true;
     }
 
     for(i=0; i<command_nccmd; i++)
@@ -83,12 +83,15 @@ static void command_parseargs(int argc, const char** argv, int permission)
         {
             command_retcode = CMD_PERMISSION;
             printf("this command requires higher permission\n");
-            return;
+            return true;
         }
 
         if(ccmds[i].callback)
             ccmds[i].callback(argc, argv);
+        return true;
     }
+
+    return false;
 }
 
 void command_parse(const char* msg, int permission)
@@ -161,5 +164,8 @@ void command_parse(const char* msg, int permission)
     for(i=0; i<nargs; i++)
         argv[i] = args[i];
 
-    command_parseargs(nargs, argv, permission);
+    if(command_parseargs(nargs, argv, permission))
+        return;
+
+    command_fallback(msg, permission);
 }
