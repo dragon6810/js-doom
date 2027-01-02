@@ -7,7 +7,6 @@
 
 #include "doommath.h"
 
-char command_output[COMMAND_MAXOUTPUT+1] = {};
 cmdcode_e command_retcode = CMD_SUCCESS;
 
 static void command_parseargs(int argc, const char** argv, int permission)
@@ -32,10 +31,18 @@ static void command_parseargs(int argc, const char** argv, int permission)
         if(strcasecmp(argv[0], cvars[i].name))
             continue;
         
+        if(argc == 1)
+        {
+            command_retcode = CMD_SUCCESS;
+            if(cvars[i].value)
+                printf("%s = %f\n", cvars[i].name, *cvars[i].value);
+            return;
+        }
+
         if(argc != 2)
         {
             command_retcode = CMD_SYNTAX;
-            sprintf(command_output, "expected 2 arguments, got %d", argc);
+            printf("expected 2 arguments, got %d\n", argc);
             return;
         }
 
@@ -43,14 +50,14 @@ static void command_parseargs(int argc, const char** argv, int permission)
         if(endptr == argv[1] || *endptr)
         {
             command_retcode = CMD_SYNTAX;
-            sprintf(command_output, "expected a number for argument 1");
+            printf("expected a number for argument 1\n");
             return;
         }
 
         if(permission < cvars[i].permission)
         {
             command_retcode = CMD_PERMISSION;
-            sprintf(command_output, "this command requires higher permission");
+            printf("this command requires higher permission\n");
             return;
         }
 
@@ -64,7 +71,6 @@ static void command_parseargs(int argc, const char** argv, int permission)
         *cvars[i].value = f;
 
         command_retcode = CMD_SUCCESS;
-        sprintf(command_output, "%s = %f", cvars[i].name, *cvars[i].value);
         return;
     }
 
@@ -76,7 +82,7 @@ static void command_parseargs(int argc, const char** argv, int permission)
         if(permission < ccmds[i].permission)
         {
             command_retcode = CMD_PERMISSION;
-            sprintf(command_output, "this command requires higher permission");
+            printf("this command requires higher permission\n");
             return;
         }
 
@@ -95,7 +101,6 @@ void command_parse(const char* msg, int permission)
     const char *argv[COMMAND_MAXARG];
 
     command_retcode = CMD_SUCCESS;
-    command_output[0] = 0;
 
     memset(args, 0, sizeof(args));
 
@@ -104,7 +109,7 @@ void command_parse(const char* msg, int permission)
     if(!msg[i])
     {
         command_retcode = CMD_COMMAND;
-        strcpy(command_output, "no command given");
+        printf("no command given\n");
         return;
     }
 
@@ -115,7 +120,7 @@ void command_parse(const char* msg, int permission)
         if(quoted && !msg[i])
         {
             command_retcode = CMD_SYNTAX;
-            strcpy(command_output, "missing closing quote");
+            printf("missing closing quote\n");
             return;
         }
 
@@ -132,7 +137,7 @@ void command_parse(const char* msg, int permission)
         if(nargs >= COMMAND_MAXARG)
         {
             command_retcode = CMD_SYNTAX;
-            strcpy(command_output, "too many arguments");
+            printf("too many arguments\n");
             return;
         }
 
@@ -146,7 +151,7 @@ void command_parse(const char* msg, int permission)
         if(curarglen >= COMMAND_MAXARGLEN)
         {
             command_retcode = CMD_SYNTAX;
-            sprintf(command_output, "argument %d is too long", nargs);
+            printf("argument %d is too long\n", nargs);
             return;
         }
 

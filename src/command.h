@@ -3,7 +3,6 @@
 
 #include <stdbool.h>
 
-#define COMMAND_MAXOUTPUT 64
 #define CVAR_MAXNAME 24
 #define CCMD_MAXNAME CVAR_MAXNAME
 #define COMMAND_MAXARG 8
@@ -34,7 +33,6 @@ typedef struct
 } ccmd_t;
 
 // command.c
-extern char command_output[COMMAND_MAXOUTPUT+1];
 extern cmdcode_e command_retcode;
 
 void command_parse(const char* msg, int permission);

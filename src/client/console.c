@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include <emscripten.h>
+
 #include "command.h"
 #include "doommath.h"
 #include "draw.h"
@@ -12,6 +14,7 @@
 #define CONSOLE_BG "FLOOR4_8"
 #define CONSOLE_NLINES 10
 #define CONSOLE_LINEHEIGHT 8
+#define CONSOLE_LOGSIZE 128
 #define CONSOLE_HEIGHT ((CONSOLE_NLINES + 1) * CONSOLE_LINEHEIGHT + 1)
 #define CONSOLE_DROPSPEED 192 // pixels per second
 #define CONSOLE_CMDINPUTSIZE 48
@@ -24,8 +27,10 @@ static char cmdinputtext[CONSOLE_CMDINPUTSIZE + 1] = {};
 static textinput_t cmdinput = { .text = cmdinputtext, .max = CONSOLE_CMDINPUTSIZE, 
                                 .width = CONSOLE_CHARWIDTH-1, .cursor = 0, .scroll = 0};
 // rotating buffer thing
-static char cmdlog[CONSOLE_NLINES][CONSOLE_CHARWIDTH + 1] = {};
+static char cmdlog[CONSOLE_LOGSIZE][CONSOLE_CHARWIDTH + 1] = {};
+static int cmdlogcount = 0;
 static int cmdloghead = 0;
+static int cmdlogscroll = 0; // lines up from bottom
 // also rotating bugger
 static char history[CONSOLE_MAXHISTORY][CONSOLE_CMDINPUTSIZE + 1] = {};
 static int historyhead = 0;
@@ -45,20 +50,37 @@ void console_open(void)
     dropdowndir = 1;
 }
 
+static void console_scrolllog(int dir)
+{
+    int max;
+
+    max = cmdlogcount > CONSOLE_NLINES ? cmdlogcount - CONSOLE_NLINES : 0;
+    cmdlogscroll = CLAMP(cmdlogscroll + dir, 0, max);
+}
+
+EM_JS_DEPS(console, "$stringToUTF8OnStack,$stackSave,$stackRestore");
+
+EMSCRIPTEN_KEEPALIVE
+void console_print(const char* text)
+{
+    do
+    {
+        strncpy(cmdlog[cmdloghead], text, CONSOLE_CHARWIDTH);
+        cmdlog[cmdloghead][CONSOLE_CHARWIDTH] = 0;
+        text += strlen(cmdlog[cmdloghead]);
+        cmdloghead = (cmdloghead + 1) % CONSOLE_LOGSIZE;
+        if(cmdlogcount < CONSOLE_LOGSIZE)
+            cmdlogcount++;
+        if(cmdlogscroll)
+            console_scrolllog(1);
+    } while(*text);
+}
+
 static void console_submit(void)
 {
-    strncpy(cmdlog[cmdloghead] + 1, cmdinput.text, CONSOLE_CHARWIDTH - 1);
-    cmdlog[cmdloghead][0] = '>';
-    cmdlog[cmdloghead][CONSOLE_CHARWIDTH] = 0;
-    cmdloghead = (cmdloghead + 1) % CONSOLE_NLINES;
+    printf(">%s\n", cmdinput.text);
 
     command_parse(cmdinput.text, 0);
-    if(command_output[0])
-    {
-        strncpy(cmdlog[cmdloghead], command_output, CONSOLE_CHARWIDTH);
-        cmdlog[cmdloghead][CONSOLE_CHARWIDTH] = 0;
-        cmdloghead = (cmdloghead + 1) % CONSOLE_NLINES;
-    }
 
     strncpy(history[historyhead], cmdinput.text, CONSOLE_CMDINPUTSIZE + 1);
     historyhead = (historyhead + 1) % CONSOLE_MAXHISTORY;
@@ -102,7 +124,7 @@ void console_input(void)
         return;
     }
 
-    if(input_typechar == TYPECHAR_UP)
+    if(input_typechar == TYPECHAR_UP && !input_buttonsdown[SDL_SCANCODE_LSHIFT])
     {
         input_consume();
         if(historyselection == -1)
@@ -129,7 +151,7 @@ void console_input(void)
 
         return;
     }
-    if(input_typechar == TYPECHAR_DOWN)
+    if(input_typechar == TYPECHAR_DOWN && !input_buttonsdown[SDL_SCANCODE_LSHIFT])
     {
         input_consume();
         if(historyselection == -1)
@@ -149,6 +171,17 @@ void console_input(void)
         textinput_toend(&cmdinput);
 
         return;   
+    }
+
+    if(input_typechar == TYPECHAR_UP && input_buttonsdown[SDL_SCANCODE_LSHIFT])
+    {
+        console_scrolllog(1);
+        input_consume();
+    }
+    if(input_typechar == TYPECHAR_DOWN && input_buttonsdown[SDL_SCANCODE_LSHIFT])
+    {
+        console_scrolllog(-1);
+        input_consume();
     }
     
     textinput_input(&cmdinput);
@@ -197,7 +230,7 @@ void console_draw(void)
 
     for(i=0; i<CONSOLE_NLINES; i++)
     {
-        linenum = (cmdloghead + i) % CONSOLE_NLINES;
+        linenum = (cmdloghead - CONSOLE_NLINES - cmdlogscroll + i + CONSOLE_LOGSIZE) % CONSOLE_LOGSIZE;
         draw_drawtext(1, (dropdown >> FIXEDSHIFT) - CONSOLE_HEIGHT + 1 + i * CONSOLE_LINEHEIGHT, cmdlog[linenum], true);
     }
 

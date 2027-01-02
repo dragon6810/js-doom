@@ -166,7 +166,7 @@ bool input_bind(input_button_e action, const char* cmd)
         return true;
     }
 
-    strcpy(command_output, "binds full for this key");
+    printf("binds full for this key\n");
     return false;
 }
 
@@ -321,7 +321,7 @@ void input_bindcmd(int argc, char** argv)
 
     if(argc != 3)
     {
-        strcpy(command_output, "expected 3 arguments");
+        printf("expected 3 arguments\n");
         command_retcode = CMD_SYNTAX;
         return;
     }
@@ -329,7 +329,7 @@ void input_bindcmd(int argc, char** argv)
     button = input_findbtn(argv[1]);
     if(button == SDL_SCANCODE_UNKNOWN)
     {
-        snprintf(command_output, COMMAND_MAXOUTPUT, "unkown input \"%s\"", argv[1]);
+        printf("unkown input \"%s\"\n", argv[1]);
         command_retcode = CMD_SYNTAX;
         return;
     }
@@ -343,7 +343,7 @@ void input_unbindcmd(int argc, char** argv)
 
     if(argc != 2)
     {
-        strcpy(command_output, "expected 2 arguments");
+        printf("expected 2 arguments\n");
         command_retcode = CMD_SYNTAX;
         return;
     }
@@ -351,7 +351,7 @@ void input_unbindcmd(int argc, char** argv)
     button = input_findbtn(argv[1]);
     if(button == SDL_SCANCODE_UNKNOWN)
     {
-        snprintf(command_output, COMMAND_MAXOUTPUT, "unkown input \"%s\"", argv[1]);
+        printf("unkown input \"%s\"\n", argv[1]);
         command_retcode = CMD_SYNTAX;
         return;
     }
@@ -388,7 +388,7 @@ void input_switchwpncmd(int argc, char** argv)
 
     if(argc != 2)
     {
-        strcpy(command_output, "expected 2 arguments");
+        printf("expected 2 arguments\n");
         command_retcode = CMD_SYNTAX;
         return;
     }
@@ -396,14 +396,14 @@ void input_switchwpncmd(int argc, char** argv)
     wpnnum = strtol(argv[1], &endptr, 10);
     if(*endptr || endptr == argv[1])
     {
-        strcpy(command_output, "expected integer for argument 1");
+        printf("expected integer for argument 1\n");
         command_retcode = CMD_SYNTAX;
         return;
     }
 
     if(!INRANGE(wpnnum, 1, NUM_WEAPONS - 1))
     {
-        snprintf(command_output, COMMAND_MAXOUTPUT, "expected integer from %d to %d for argument 1", 1, NUM_WEAPONS - 1);
+        printf("expected integer from %d to %d for argument 1\n", 1, NUM_WEAPONS - 1);
         command_retcode = CMD_SYNTAX;
         return;
     }

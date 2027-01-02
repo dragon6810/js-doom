@@ -12,6 +12,14 @@ Module.onRuntimeInitialized = function() {
     Module._screen_init(RENDER_WIDTH, RENDER_HEIGHT);
 };
 
+Module['print'] = function(text) {
+    console.log(text);
+
+    const sp = stackSave();
+    Module._console_print(stringToUTF8OnStack(text));
+    stackRestore(sp);
+};
+
 (function() {
     let keepaliveInterval = null;
 
