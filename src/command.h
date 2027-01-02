@@ -37,6 +37,9 @@ typedef struct
 // command.c
 extern cmdcode_e command_retcode;
 
+extern cvar_t command_sharedcvars[];
+extern int command_nsharedcvar;
+
 void command_parse(const char* msg, int permission);
 
 // client or server commands.c
@@ -45,7 +48,10 @@ extern ccmd_t ccmds[];
 extern int command_ncvar;
 extern int command_nccmd;
 
+extern const bool command_parseshared;
+
 void command_printf(const char* fmt, ...);
+void command_setshared(int id, float value);
 bool command_fallback(const char* msg, int permission);
 
 #endif

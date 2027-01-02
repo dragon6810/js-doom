@@ -18,6 +18,9 @@ object_t *movemobj;
 static linedef_t *slideline;
 static float slidedist;
 
+float move_gravity = 1225;
+float move_aircontrol = 0.1;
+
 static void move_explodemissile(void)
 {
     movemobj->info.xvel = movemobj->info.yvel = movemobj->info.zvel = 0;
@@ -270,9 +273,15 @@ void move_xy(object_t* mobj, float ft)
     } while(split);
 
     level_mobjheights(mobj);
-    if(mobj->info.z + (mobj->info.zvel - 1225 * ft) * ft <= mobjfloorheight)
+    if(mobj->info.z + (mobj->info.zvel - move_gravity * ft) * ft <= mobjfloorheight)
     {
         framefric = powf(0.90625, 35.0f * ft);
+        mobj->info.xvel *= framefric;
+        mobj->info.yvel *= framefric;
+    }
+    else if(mobj->player)
+    {
+        framefric = powf(0.90625, 35.0f * ft * move_aircontrol);
         mobj->info.xvel *= framefric;
         mobj->info.yvel *= framefric;
     }
@@ -292,7 +301,7 @@ void move_z(object_t* mobj, float ft)
     }
 
     if(!(mobj->info.flags & MF_NOGRAVITY))
-        mobj->info.zvel -= 1225 * ft;
+        mobj->info.zvel -= move_gravity * ft;
     
     mobj->info.z += mobj->info.zvel * ft;
     
@@ -302,7 +311,7 @@ void move_z(object_t* mobj, float ft)
             move_explodemissile();
 
         if(mobj->player
-        && mobj->info.zvel < -1225.0 * 8.0 / 35.0)
+        && mobj->info.zvel < -move_gravity * 8.0 / 35.0)
             deltaviewheight = mobj->info.zvel / 35.0 / 8.0;
 
         mobj->info.z = mobjfloorheight;

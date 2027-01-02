@@ -108,6 +108,7 @@ typedef enum
     SVC_DAMAGEDIR, // int8_5 dir (-1 = left, 0 = forward, 1 = right)
     CSV_COMMAND, // char command[] (max COMMAND_MAXCOMMAND+1)
     SVC_MESSAGE, // uint8_t channel, char message[] (max MAX_CLMSG+1)
+    SVC_CVAR, // int16_t cvar, float value
 } packet_e;
 
 typedef struct

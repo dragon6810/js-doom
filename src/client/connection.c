@@ -9,6 +9,7 @@
 
 #include "client.h"
 #include "clsnd.h"
+#include "command.h"
 #include "level.h"
 #include "mainmenu.h"
 #include "menu.h"
@@ -781,6 +782,8 @@ static void recvpacket(void *buf, int len)
 {
     void *curpos;
     uint8_t packid;
+    int id;
+    float val;
 
     curpos = netchan_recv(&serverconn.chan, buf, len);
     if(!curpos)
@@ -850,6 +853,15 @@ static void recvpacket(void *buf, int len)
         case SVC_MESSAGE:
             if(!(curpos = recvmsg(buf, curpos, len)))
                 return;
+            break;
+        case SVC_CVAR:
+            id = net_readi16(buf, curpos, len);
+            curpos += 2;
+            val = net_readfloat(buf, curpos, len);
+            curpos += 4;
+            if(netpacketfull || id < 0 || id >= command_nsharedcvar || !command_sharedcvars[id].value)
+                return;
+            *command_sharedcvars[id].value = val;
             break;
         default:
             fprintf(stderr, "bad packet id %d from server\n", packid);

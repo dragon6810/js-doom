@@ -461,7 +461,7 @@ void player_docmd(player_t* play, const playercmd_t* cmd)
 
     level_mobjheights(play->mobj);
     floorz = mobjfloorheight;
-    if(play->mobj->info.z + (play->mobj->info.zvel - 1225 * cmd->frametime) * cmd->frametime <= floorz && play->mobj && play->mobj->info.health)
+    if(play->mobj && play->mobj->info.health)
     {
         sinangle = ANGSIN(play->mobj->info.angle);
         cosangle = ANGCOS(play->mobj->info.angle);
@@ -478,6 +478,12 @@ void player_docmd(player_t* play, const playercmd_t* cmd)
 
         thrustx = (forwardmove * cosangle - leftmove * sinangle) * 35.0;
         thrusty = (forwardmove * sinangle + leftmove * cosangle) * 35.0;
+
+        if(play->mobj->info.z + (play->mobj->info.zvel - move_gravity * cmd->frametime) * cmd->frametime > floorz)
+        {
+            thrustx *= move_aircontrol;
+            thrusty *= move_aircontrol;
+        }
 
         play->mobj->info.xvel += thrustx * cmd->frametime;
         play->mobj->info.yvel += thrusty * cmd->frametime;

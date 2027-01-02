@@ -12,6 +12,8 @@
 #include "packets.h"
 #include "render.h"
 
+const bool command_parseshared = false;
+
 cvar_t cvars[] =
 {
     { .name = "cl_showfps", .permission = 0, .value = &hud_showfps, .min = 0, .max = 1, .save = true, },
@@ -46,6 +48,11 @@ void command_printf(const char* fmt, ...)
     va_start(args, fmt);
     vprintf(fmt, args);
     va_end(args);
+}
+
+void command_setshared(int id, float value)
+{
+    
 }
 
 bool command_fallback(const char* msg, int permission)

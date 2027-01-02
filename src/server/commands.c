@@ -7,6 +7,8 @@
 #include "net.h"
 #include "packets.h"
 
+const bool command_parseshared = true;
+
 cvar_t cvars[] =
 {
     
@@ -40,6 +42,25 @@ void command_printf(const char* fmt, ...)
     netbuf_writedata(&buf, text, strlen(text) + 1);
     netchan_queue(&commandclient->chan, &buf);
     netbuf_free(&buf);
+}
+
+void command_setshared(int id, float value)
+{
+    int i;
+    netbuf_t buf;
+    
+    for(i=0; i<MAX_CLIENT; i++)
+    {
+        if(clients[i].state == CLSTATE_DC)
+            continue;
+
+        netbuf_init(&buf);
+        netbuf_writeu8(&buf, SVC_CVAR);
+        netbuf_writei16(&buf, id);
+        netbuf_writefloat(&buf, value);
+        netchan_queue(&clients[i].chan, &buf);
+        netbuf_free(&buf);
+    }
 }
 
 bool command_fallback(const char* msg, int permission)

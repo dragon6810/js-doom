@@ -839,8 +839,16 @@ static void processhandshake(int dc, void* buf, int len)
         netbuf_writeu32(&reply, clients[i].player.mobj->info.angle);
     }
 
+    for(j=0; j<command_nsharedcvar; j++)
+    {
+        if(!command_sharedcvars[j].value)
+            continue;
+        netbuf_writeu8(&reply, SVC_CVAR);
+        netbuf_writei16(&reply, j);
+        netbuf_writefloat(&reply, *command_sharedcvars[j].value);
+    }
+
     netchan_queue(&clients[i].chan, &reply);
-    
     netbuf_free(&reply);
 
     leaderboard[i].edict = edict;

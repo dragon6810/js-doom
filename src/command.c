@@ -6,8 +6,68 @@
 #include <string.h>
 
 #include "doommath.h"
+#include "move.h"
 
 cmdcode_e command_retcode = CMD_SUCCESS;
+
+cvar_t command_sharedcvars[] =
+{
+    { .name = "gravity", .permission = 1, .value = &move_gravity, .min = -INFINITY, .max = INFINITY, .save = false, },
+    { .name = "aircontrol", .permission = 1, .value = &move_aircontrol, .min = 0, .max = 1, .save = false, },
+};
+
+int command_nsharedcvar = sizeof(command_sharedcvars) / sizeof(cvar_t);
+
+static bool command_trycvar(cvar_t* cvar, int argc, const char** argv, int permission)
+{
+    float f;
+    char *endptr;
+
+    if(strcasecmp(argv[0], cvar->name))
+        return false;
+    
+    if(argc == 1)
+    {
+        command_retcode = CMD_SUCCESS;
+        if(cvar->value)
+            command_printf("%s = %f\n", cvar->name, *cvar->value);
+        return true;
+    }
+
+    if(argc != 2)
+    {
+        command_retcode = CMD_SYNTAX;
+        command_printf("expected 2 arguments, got %d\n", argc);
+        return true;
+    }
+
+    f = strtof(argv[1], &endptr);
+    if(endptr == argv[1] || *endptr || isnan(f) || !isfinite(f))
+    {
+        command_retcode = CMD_SYNTAX;
+        command_printf("expected a number for argument 1\n");
+        return true;
+    }
+
+    if(permission < cvar->permission)
+    {
+        command_retcode = CMD_PERMISSION;
+        command_printf("this command requires higher permission\n");
+        return true;
+    }
+
+    if(!cvar->value)
+    {
+        command_retcode = CMD_SUCCESS;
+        return true;
+    }
+
+    f = CLAMP(f, cvar->min, cvar->max);
+    *cvar->value = f;
+
+    command_retcode = CMD_SUCCESS;
+    return true;
+}
 
 static bool command_parseargs(int argc, const char** argv, int permission)
 {
@@ -27,51 +87,17 @@ static bool command_parseargs(int argc, const char** argv, int permission)
     }
 
     for(i=0; i<command_ncvar; i++)
+        if(command_trycvar(&cvars[i], argc, argv, permission))
+            return true;
+    
+    if(command_parseshared)
     {
-        if(strcasecmp(argv[0], cvars[i].name))
-            continue;
-        
-        if(argc == 1)
-        {
-            command_retcode = CMD_SUCCESS;
-            if(cvars[i].value)
-                command_printf("%s = %f\n", cvars[i].name, *cvars[i].value);
-            return true;
-        }
-
-        if(argc != 2)
-        {
-            command_retcode = CMD_SYNTAX;
-            command_printf("expected 2 arguments, got %d\n", argc);
-            return true;
-        }
-
-        f = strtof(argv[1], &endptr);
-        if(endptr == argv[1] || *endptr)
-        {
-            command_retcode = CMD_SYNTAX;
-            command_printf("expected a number for argument 1\n");
-            return true;
-        }
-
-        if(permission < cvars[i].permission)
-        {
-            command_retcode = CMD_PERMISSION;
-            command_printf("this command requires higher permission\n");
-            return true;
-        }
-
-        if(!cvars[i].value)
-        {
-            command_retcode = CMD_SUCCESS;
-            return true;
-        }
-
-        f = CLAMP(f, cvars[i].min, cvars[i].max);
-        *cvars[i].value = f;
-
-        command_retcode = CMD_SUCCESS;
-        return true;
+        for(i=0; i<command_nsharedcvar; i++)
+            if(command_trycvar(&command_sharedcvars[i], argc, argv, permission))
+            {
+                command_setshared(i, *command_sharedcvars[i].value);
+                return true;
+            }
     }
 
     for(i=0; i<command_nccmd; i++)
