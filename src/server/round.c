@@ -74,39 +74,67 @@ void server_finishround(void)
     level_unload();
 }
 
-#define NMAPPOOL 10
-
-int mappool[NMAPPOOL][2] =
+int mappool[] =
 {
-    {1, 1},
-    {1, 3},
-    {1, 4},
-    {1, 7},
-    {1, 8},
-    {2, 2},
-    {2, 5},
-    {2, 7},
-    {3, 1},
-    {3, 6},
+    1, 1,
+    1, 3,
+    1, 4,
+    1, 7,
+    1, 8,
+    2, 2,
+    2, 5,
+    2, 7,
+    3, 1,
+    3, 6,
+};
+
+int smallpool[] =
+{
+    1, 1, 
+    1, 8, 
+    2, 8, 
+    2, 9, 
+    3, 1, 
+    3, 6, 
+    3, 8
 };
 
 void server_pickmap(void)
 {
+    int i;
+
+    int nclients;
     int tries;
     int pick;
+    int *pool, poolsize;
+
+    for(i=nclients=0; i<MAX_CLIENT; i++)
+        if(clients[i].state == CLSTATE_CONNECTED)
+            nclients++;
+
+    if(nclients <= 4)
+    {
+        pool = smallpool;
+        poolsize = sizeof(smallpool) / sizeof(int) / 2;
+    }
+    else
+    {
+        pool = mappool;
+        poolsize = sizeof(mappool) / sizeof(int) / 2;
+    }
 
     tries = 2;
     while(tries--)
     {
-        pick = prand() % NMAPPOOL;
-        if(mappool[pick][0] != level_episode)
+        pick = prand() % poolsize;
+        if(pool[pick * 2 + 0] != level_episode)
             break;
-        if(mappool[pick][1] != level_map)
+        if(pool[pick * 2 + 1] != level_map)
             break;
     }
 
-    level_episode = mappool[pick][0];
-    level_map = mappool[pick][1];
+    level_episode = pool[pick * 2 + 0];
+    level_map = pool[pick * 2 + 1];
 }
 
 void server_newround(void)
