@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "move.h"
+#include "nav.h"
 #include "light.h"
 #include "player.h"
 #include "rand.h"
@@ -1736,6 +1737,8 @@ void level_load(int e, int m)
 
     for(i=0; i<nsectors; i++)
         light_sector(&sectors[i]);
+    
+    nav_build();
 
     printf("loaded %s\n", levelname);
 }
@@ -1744,6 +1747,8 @@ void level_unload(void)
 {
     int i;
 
+    nav_free();
+    
     special_unload();
     light_unload();
 

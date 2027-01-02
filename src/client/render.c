@@ -10,6 +10,7 @@
 #include "draw.h"
 #include "level.h"
 #include "menu.h"
+#include "nav.h"
 #include "ripples.h"
 #include "screen.h"
 #include "tex.h"
@@ -19,8 +20,11 @@
 #define MAX_CLIPSPAN 192
 #define MAX_VISPLANE 256
 #define MAX_DRAWSEG  512
-#define MAX_VISTHING 256
+#define MAX_VISTHING 2048 // have to up it for navnodes
 #define FLAT_RES 64
+
+#define NAVNODESIZE 4
+#define NAVNODECOLOR 176
 
 #define MAX_VISNAME (PLAYER_MAXNAME+8)
 
@@ -122,6 +126,7 @@ const int npastelcolors = 10;
 const int pastelcolors[] = { 16, 51, 83, 115, 161, 171, 194, 211, 226, 250 };
 
 float showedicts = 0;
+float shownavnodes = 0;
 
 // 180 degrees, index 0 is actually at -90 deg
 int angletox[TABANGLES / 2];
@@ -372,6 +377,29 @@ void render_clipthing(visthing_t* visthing, int w, int thingx)
     }
 }
 
+static void render_drawnavnode(visthing_t* thing)
+{
+    int x, y, w, y1, y2;
+
+    w = MAX(fixedmul(NAVNODESIZE << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT, 2);
+
+    for(x=MAX(thing->x, 0); x<thing->x+w&&x<screenwidth; x++)
+    {
+        visthingtop[x] = 0;
+        visthingbottom[x] = screens[SCR_LVL].h-1;
+    }
+
+    render_clipthing(thing, w, thing->x);
+
+    for(x=MAX(thing->x, 0); x<thing->x+w&&x<screenwidth; x++)
+    {
+        y1 = MAX(thing->y, visthingtop[x]);
+        y2 = MIN(thing->y + w - 1, visthingbottom[x]);
+        for(y=y1; y<=y2; y++)
+            drawscreen->pixels[y * drawscreen->w + x] = NAVNODECOLOR;
+    }
+}
+
 void render_drawthing(visthing_t* thing)
 {
     int x, i, y;
@@ -386,6 +414,13 @@ void render_drawthing(visthing_t* thing)
     post_t *post;
     char *c, curc;
     uint8_t *map;
+
+    // only navnodes dont have a patch
+    if(!thing->patch)
+    {
+        render_drawnavnode(thing);
+        return;
+    }
 
     w = fixedmul((fixed_t) thing->patch->w << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
     h = fixedmul((fixed_t) thing->patch->h << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
@@ -1540,6 +1575,65 @@ bool render_visthinginfo(object_t* mobj, visthing_t* visthing)
     return false;
 }
 
+// returns false if it was culled
+static bool render_navvisthing(nav_node_t* node, visthing_t* visthing)
+{
+    float dx, dy, depth, scale;
+    int w;
+
+    dx = node->x - viewx;
+    dy = node->y - viewy;
+    depth = dx * ANGCOS(viewangle) + dy * ANGSIN(viewangle);
+    if(depth < 8)
+        return false;
+
+    scale = projectconst / depth;
+    w = MAX(NAVNODESIZE * scale, 2);
+
+    memset(visthing, 0, sizeof(visthing_t));
+    visthing->x = floorf(halfx + (dx * ANGSIN(viewangle) - dy * ANGCOS(viewangle)) * scale) - w / 2;
+    visthing->y = floorf(halfy - (node->floorz - viewz) * scale) - w;
+    if(visthing->x >= screenwidth || visthing->x + w <= 0)
+        return false;
+    if(visthing->y >= screens[SCR_LVL].h || visthing->y + w <= 0)
+        return false;
+
+    visthing->scale = FLOATTOFIXED(scale);
+    visthing->worldx = node->x;
+    visthing->worldy = node->y;
+    visthing->worldbottom = node->floorz;
+    visthing->worldtop = node->floorz + NAVNODESIZE;
+
+    return true;
+}
+
+static void render_addnavnodes(sector_t* sector)
+{
+    int x, y, x1, y1, x2, y2;
+    nav_node_t *node;
+
+    x1 = MAX((blockmap.xorg + sector->bminx * 128 - nav_orgx) / NAV_RESOLUTION, 0);
+    y1 = MAX((blockmap.yorg + sector->bminy * 128 - nav_orgy) / NAV_RESOLUTION, 0);
+    x2 = MIN((blockmap.xorg + (sector->bmaxx + 1) * 128 - nav_orgx) / NAV_RESOLUTION, nav_nodesx - 1);
+    y2 = MIN((blockmap.yorg + (sector->bmaxy + 1) * 128 - nav_orgy) / NAV_RESOLUTION, nav_nodesy - 1);
+
+    for(y=y1; y<=y2; y++)
+    {
+        for(x=x1; x<=x2; x++)
+        {
+            node = &nav_nodes[y * nav_nodesx + x];
+            if(magnitude(node->x - viewx, node->y - viewy) > 1024)
+                continue;
+            if(node->sector != sector)
+                continue;
+            if(nvisthings >= MAX_VISTHING)
+                return;
+            if(render_navvisthing(node, &visthings[nvisthings]))
+                nvisthings++;
+        }
+    }
+}
+
 void render_sectorthings(sector_t* sector)
 {
     object_t *mobj;
@@ -1566,6 +1660,9 @@ void render_sectorthings(sector_t* sector)
 
         visthing->prev = visthing->next = NULL;
     }
+
+    if(shownavnodes != 0)
+        render_addnavnodes(sector);
 }
 
 void render_subsector(int issector)
@@ -1636,7 +1733,7 @@ void render(float progtime)
     curprogtime = progtime;
     drawscreen = &screens[SCR_LVL];
     render_setup();
-    render_node(nnodes-1);   
+    render_node(nnodes-1);
     render_drawplanes();
     render_drawthings();
     visweapon_draw(progtime);

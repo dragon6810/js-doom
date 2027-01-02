@@ -630,6 +630,8 @@ void* recvrespawn(client_t* cl, void* buf, void* curpos, int len)
 
 void* recvuse(client_t* cl, void* buf, void* curpos, int len)
 {
+    if(!cl->player.mobj)
+        return curpos;
     player_use(&cl->player);
     if(roundphase == PHASE_INTERMISSION)
         return curpos;

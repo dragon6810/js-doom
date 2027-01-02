@@ -29,6 +29,7 @@ cvar_t cvars[] =
     { .name = "cl_sfxvol", .permission = 0, .value = &options_sfxvol, .min = 0, .max = VOLUME_MAX, .save = true, },
     { .name = "cl_musvol", .permission = 0, .value = &options_musvol, .min = 0, .max = VOLUME_MAX, .save = true, },
     { .name = "cl_showedicts", .permission = 0, .value = &showedicts, .min = 0, .max = 1, .save = false, },
+    { .name = "cl_shownavnodes", .permission = 0, .value = &shownavnodes, .min = 0, .max = 1, .save = false, },
 };
 ccmd_t ccmds[] =
 {
@@ -52,7 +53,7 @@ void command_printf(const char* fmt, ...)
 
 void command_setshared(int id, float value)
 {
-    
+
 }
 
 bool command_fallback(const char* msg, int permission)
