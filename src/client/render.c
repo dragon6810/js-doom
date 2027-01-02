@@ -22,6 +22,8 @@
 #define MAX_VISTHING 256
 #define FLAT_RES 64
 
+#define MAX_VISNAME (PLAYER_MAXNAME+8)
+
 #define ZBANDS 128
 
 #define SKYW 256
@@ -55,12 +57,13 @@ typedef struct visthing_s
     int x;
     int y;
     fixed_t texmid;
+    fixed_t centerx, namemid;
     float worldx, worldy;
     float worldbottom, worldtop;
     mc_e color;
     bool shadow;
 
-    char name[PLAYER_MAXNAME+1];
+    char name[MAX_VISNAME];
 
     struct visthing_s *next, *prev;
 } visthing_t;
@@ -117,6 +120,8 @@ fixed_t viewxfrac, viewyfrac, viewzfrac;
 
 const int npastelcolors = 10;
 const int pastelcolors[] = { 16, 51, 83, 115, 161, 171, 194, 211, 226, 250 };
+
+float showedicts = 0;
 
 // 180 degrees, index 0 is actually at -90 deg
 int angletox[TABANGLES / 2];
@@ -371,9 +376,10 @@ void render_drawthing(visthing_t* thing)
 {
     int x, i, y;
 
-    int thingw, w, h;
+    int w, h;
     fixed_t iscale, texmid;
     fixed_t s, sstep;
+    fixed_t namew, left;
     int x1, y1, y2;
     int coloffs, gw;
     pic_t *glyph;
@@ -381,7 +387,7 @@ void render_drawthing(visthing_t* thing)
     char *c, curc;
     uint8_t *map;
 
-    thingw = w = fixedmul((fixed_t) thing->patch->w << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
+    w = fixedmul((fixed_t) thing->patch->w << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
     h = fixedmul((fixed_t) thing->patch->h << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
 
     if(w <= 0 || h <= 0)
@@ -434,31 +440,22 @@ void render_drawthing(visthing_t* thing)
 
     if(thing->name[0])
     {
-        w = fixedmul(draw_gettextwidth(thing->name) << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT;
-        h = MAX(fixedmul(8 << FIXEDSHIFT, thing->scale) >> FIXEDSHIFT, 1);
-        x1 = thing->x + thingw / 2 - w / 2;
-
-        texmid = fixedmul(FLOATTOFIXED(halfy) - ((thing->y - h) << FIXEDSHIFT), iscale);
+        namew = fixedmul(draw_gettextwidth(thing->name) << FIXEDSHIFT, thing->scale);
+        left = thing->centerx - namew / 2;
+        x1 = (left + FIXEDUNIT - 1) >> FIXEDSHIFT;
+        w = ((left + namew + FIXEDUNIT - 1) >> FIXEDSHIFT) - x1;
 
         for(x=MAX(x1, 0); x<x1+w&&x<screenwidth; x++)
         {
             visthingtop[x] = 0;
             visthingbottom[x] = screens[SCR_LVL].h-1;
         }
-        thing->worldtop += 8;
+        thing->worldtop = viewz + FIXEDTOFLOAT(thing->namemid);
         render_clipthing(thing, w, x1);
 
         sstep = iscale;
-        if(x1 < 0)
-        {
-            x = 0;
-            s = fixedmul((-x1) << FIXEDSHIFT, sstep);
-        }
-        else
-        {
-            x = x1;
-            s = 0;
-        }
+        x = MAX(x1, 0);
+        s = fixedmul((x << FIXEDSHIFT) - left, iscale);
 
         map = colormap->maps[0];
         if(thing->forcemap)
@@ -466,41 +463,36 @@ void render_drawthing(visthing_t* thing)
         if(forcecolormap > 0)
             map = colormap->maps[forcecolormap];
 
-        for(; x<x1+w&&x<screenwidth; x++, s+=sstep)
+        coloffs = 0;
+        for(c=thing->name; *c; c++)
         {
-            y1 = MAX(thing->y - h, visthingtop[x]);
-            y2 = MIN(thing->y - 1, visthingbottom[x]);
-            if(y1 > y2)
-                continue;
+            curc = *c;
+            if(!textlumps[curc])
+                curc = toupper(curc);
 
-
-            coloffs = 0;
-            for(c=thing->name; *c; c++)
+            gw = draw_getcharwidth(curc);
+            glyph = NULL;
+            if(textlumps[curc])
             {
-                curc = *c;
-            trychar:
-                if(!textlumps[curc])
-                {
-                    if(curc >= 'a' && curc <= 'z')
-                    {
-                        curc = toupper(curc);
-                        goto trychar;
-                    }
-                    if(curc == ' ')
-                        coloffs += 8;
-                    continue;
-                }
-                wad_cache(textlumps[curc]);
                 glyph = textlumps[curc]->cache;
-                gw = glyph->w;
-                if((s >> FIXEDSHIFT) >= coloffs && (s >> FIXEDSHIFT) - coloffs < gw)
-                {
-                    post = (post_t*)((uint8_t*)glyph + glyph->postoffs[(s >> FIXEDSHIFT) - coloffs]);
-                    draw_postcolumn(post, map, x, y1, y2, texmid, iscale, thing->scale);
-                    break;
-                }
-                coloffs += gw;
+                texmid = thing->namemid + (glyph->yoffs << FIXEDSHIFT);
             }
+
+            for(; x<x1+w&&x<screenwidth&&(s>>FIXEDSHIFT)<coloffs+gw; x++, s+=sstep)
+            {
+                if(!glyph)
+                    continue;
+
+                y1 = visthingtop[x];
+                y2 = visthingbottom[x];
+                if(y1 > y2)
+                    continue;
+
+                post = (post_t*)((uint8_t*)glyph + glyph->postoffs[(s >> FIXEDSHIFT) - coloffs]);
+                draw_postcolumn(post, map, x, y1, y2, texmid, iscale, thing->scale);
+            }
+
+            coloffs += gw;
         }
     }
 
@@ -1424,6 +1416,7 @@ bool render_visthinginfo(object_t* mobj, visthing_t* visthing)
     angle_t a, theta;
     int rotframe;
     int lightindex;
+    char oldname[MAX_VISNAME+1];
 
     sinview = FLOATTOFIXED(ANGSIN(viewangle));
     cosview = FLOATTOFIXED(ANGCOS(viewangle));
@@ -1505,6 +1498,9 @@ bool render_visthinginfo(object_t* mobj, visthing_t* visthing)
     visthing->x = x;
     visthing->y = y;
     visthing->texmid = dz + (pic->yoffs << FIXEDSHIFT);
+    visthing->centerx = centerx;
+    // player frames have different heights, so use the mobj's to keep the name still
+    visthing->namemid = dz + (((mobj->info.type == MT_PLAYER ? mobj->info.height : pic->yoffs) + 8) << FIXEDSHIFT);
     visthing->worldx = mobj->info.x;
     visthing->worldy = mobj->info.y;
     visthing->worldbottom = mobj->info.z;
@@ -1525,6 +1521,19 @@ bool render_visthinginfo(object_t* mobj, visthing_t* visthing)
                 continue;
             strcpy(visthing->name, leaderboard[i].name);
             break;
+        }
+    }
+
+    if(showedicts)
+    {
+        if(visthing->name[0])
+        {
+            strcpy(oldname, visthing->name);
+            snprintf(visthing->name, MAX_VISNAME, "%s, E%d", oldname, (int) (mobj-mobjs));
+        }
+        else
+        {
+            snprintf(visthing->name, MAX_VISNAME, "E%d", (int) (mobj-mobjs));
         }
     }
 

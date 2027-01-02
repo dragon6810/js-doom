@@ -10,6 +10,7 @@
 #include "net.h"
 #include "options.h"
 #include "packets.h"
+#include "render.h"
 
 cvar_t cvars[] =
 {
@@ -25,6 +26,7 @@ cvar_t cvars[] =
     { .name = "cl_turnright", .permission = 0, .value = &input_turnr, .min = 0, .max = 1, .save = false, },
     { .name = "cl_sfxvol", .permission = 0, .value = &options_sfxvol, .min = 0, .max = VOLUME_MAX, .save = true, },
     { .name = "cl_musvol", .permission = 0, .value = &options_musvol, .min = 0, .max = VOLUME_MAX, .save = true, },
+    { .name = "cl_showedicts", .permission = 0, .value = &showedicts, .min = 0, .max = 1, .save = false, },
 };
 ccmd_t ccmds[] =
 {
