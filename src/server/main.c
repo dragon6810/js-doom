@@ -1,4 +1,5 @@
 #include <arpa/inet.h>
+#include <poll.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
@@ -6,6 +7,7 @@
 #include <unistd.h>
 
 #include "client.h"
+#include "command.h"
 #include "level.h"
 #include "net.h"
 #include "round.h"
@@ -26,8 +28,51 @@ static uint64_t nowmicro(void)
 
 int ntics = 0;
 
+static void readstdin(void)
+{
+    static char line[COMMAND_MAXCOMMAND+1];
+    static int len = 0;
+    static bool closed = false;
+
+    struct pollfd pfd;
+    char buf[256];
+    int i, n;
+
+    if(closed)
+        return;
+
+    pfd.fd = STDIN_FILENO;
+    pfd.events = POLLIN;
+    if(poll(&pfd, 1, 0) <= 0)
+        return;
+
+    n = read(STDIN_FILENO, buf, sizeof(buf));
+    if(n <= 0)
+    {
+        closed = true;
+        return;
+    }
+
+    for(i=0; i<n; i++)
+    {
+        if(buf[i] != '\n')
+        {
+            if(len < COMMAND_MAXCOMMAND)
+                line[len++] = buf[i];
+            continue;
+        }
+
+        line[len] = 0;
+        if(len)
+            command_parse(line, 2);
+        len = 0;
+    }
+}
+
 static void tic(void)
 {
+    readstdin();
+    
     recvfromclients();
 
     switch(roundphase)
@@ -98,7 +143,7 @@ int main(int argc, char** argv)
     setvbuf(stdout, NULL, _IOLBF, 0);
 
     parseargs(argc - 1, argv + 1);
-    
+
     if(!authpass)
     {
         printf("password not specified (use -pass)\n");

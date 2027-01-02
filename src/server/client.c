@@ -804,6 +804,7 @@ static void processhandshake(int dc, void* buf, int len)
     clients[i].lastrecv = (uint32_t)time(NULL);
     clients[i].firstdeltaseq = INT_MAX;
     clients[i].lastcmdseq = 0;
+    clients[i].permission = 0;
     memset(clients[i].sentseqs, 0, sizeof(clients[i].sentseqs));
     strcpy(clients[i].name, username);
     
@@ -1008,4 +1009,22 @@ void client_authcmd(int argc, char** argv)
 
     commandclient->permission = 1;
     command_printf("permission updated\n");
+}
+
+void client_clientscmd(int argc, char** argv)
+{
+    int i;
+
+    char addr[64];
+
+    for(i=0; i<MAX_CLIENT; i++)
+    {
+        if(clients[i].state != CLSTATE_CONNECTED)
+            continue;;
+
+        if(!net_getaddress(clients[i].dc, addr, sizeof(addr)))
+            strcpy(addr, "---");
+        
+        command_printf("client %d - name: \"%s\", permission: %d, ip: %s\n", i, clients[i].name, clients[i].permission, addr);
+    }
 }

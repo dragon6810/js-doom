@@ -35,14 +35,14 @@ static bool command_parseargs(int argc, const char** argv, int permission)
         {
             command_retcode = CMD_SUCCESS;
             if(cvars[i].value)
-                printf("%s = %f\n", cvars[i].name, *cvars[i].value);
+                command_printf("%s = %f\n", cvars[i].name, *cvars[i].value);
             return true;
         }
 
         if(argc != 2)
         {
             command_retcode = CMD_SYNTAX;
-            printf("expected 2 arguments, got %d\n", argc);
+            command_printf("expected 2 arguments, got %d\n", argc);
             return true;
         }
 
@@ -50,14 +50,14 @@ static bool command_parseargs(int argc, const char** argv, int permission)
         if(endptr == argv[1] || *endptr)
         {
             command_retcode = CMD_SYNTAX;
-            printf("expected a number for argument 1\n");
+            command_printf("expected a number for argument 1\n");
             return true;
         }
 
         if(permission < cvars[i].permission)
         {
             command_retcode = CMD_PERMISSION;
-            printf("this command requires higher permission\n");
+            command_printf("this command requires higher permission\n");
             return true;
         }
 
@@ -82,7 +82,7 @@ static bool command_parseargs(int argc, const char** argv, int permission)
         if(permission < ccmds[i].permission)
         {
             command_retcode = CMD_PERMISSION;
-            printf("this command requires higher permission\n");
+            command_printf("this command requires higher permission\n");
             return true;
         }
 
@@ -112,7 +112,7 @@ void command_parse(const char* msg, int permission)
     if(!msg[i])
     {
         command_retcode = CMD_COMMAND;
-        printf("no command given\n");
+        command_printf("no command given\n");
         return;
     }
 
@@ -123,7 +123,7 @@ void command_parse(const char* msg, int permission)
         if(quoted && !msg[i])
         {
             command_retcode = CMD_SYNTAX;
-            printf("missing closing quote\n");
+            command_printf("missing closing quote\n");
             return;
         }
 
@@ -140,7 +140,7 @@ void command_parse(const char* msg, int permission)
         if(nargs >= COMMAND_MAXARG)
         {
             command_retcode = CMD_SYNTAX;
-            printf("too many arguments\n");
+            command_printf("too many arguments\n");
             return;
         }
 
@@ -154,7 +154,7 @@ void command_parse(const char* msg, int permission)
         if(curarglen >= COMMAND_MAXARGLEN)
         {
             command_retcode = CMD_SYNTAX;
-            printf("argument %d is too long\n", nargs);
+            command_printf("argument %d is too long\n", nargs);
             return;
         }
 

@@ -79,4 +79,6 @@ int net_server_dc(void);
 // Drops queued packets and forgets the server data channel (client only).
 void net_reset(void);
 
+bool net_getaddress(int dc, char* buf, int size);
+
 #endif // NET_H

@@ -56,5 +56,6 @@ void spawnplayer(client_t* client);
 void disconnectclient(int i);
 
 void client_authcmd(int argc, char** argv);
+void client_clientscmd(int argc, char** argv);
 
 #endif

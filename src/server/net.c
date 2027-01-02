@@ -253,6 +253,7 @@ static void ws_message_cb(int ws, const char *message, int size, void *ptr)
             config.iceServersCount = 1;
             config.portRangeBegin  = NET_PORT_BEGIN;
             config.portRangeEnd    = NET_PORT_END;
+            config.bindAddress = "0.0.0.0";
 
             peer->pc = rtcCreatePeerConnection(&config);
             rtcSetUserPointer(peer->pc, peer);
@@ -364,4 +365,22 @@ int net_recv_disconnect(int *dc_out)
     pthread_mutex_unlock(&disconnect_mutex);
     if(dc_out) *dc_out = dc;
     return 1;
+}
+
+bool net_getaddress(int dc, char* buf, int size)
+{
+    int i;
+    char *port;
+
+    for(i=0; i<npeers; i++)
+        if(!peers[i].closed && peers[i].dc == dc)
+            break;
+    if(i >= npeers || rtcGetRemoteAddress(peers[i].pc, buf, size) < 0)
+        return false;
+
+    port = strrchr(buf, ':');
+    if(port)
+        *port = 0;
+
+    return true;
 }
